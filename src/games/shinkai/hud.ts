@@ -12,6 +12,7 @@ export function createHud(root: HTMLElement, totalChests: number) {
 		<div class="sk-panel sk-left">
 			<div class="sk-row"><span class="sk-label">宝箱</span><span class="sk-chests">0 / ${totalChests}</span></div>
 			<div class="sk-row"><span class="sk-label">酸素</span><span class="sk-bar"><span class="sk-bar-fill"></span></span></div>
+			<div class="sk-row"><span class="sk-label">船体</span><span class="sk-bar sk-hull"><span class="sk-bar-fill"></span></span></div>
 			<div class="sk-row"><span class="sk-label">深度</span><span class="sk-depth">0 m</span></div>
 		</div>
 		<div class="sk-compass" hidden>
@@ -22,14 +23,18 @@ export function createHud(root: HTMLElement, totalChests: number) {
 			<div class="sk-label">SONAR</div>
 			<div class="sk-sonar-bar"><span></span></div>
 		</div>
+		<div class="sk-hurt"></div>
 		<div class="sk-toast"></div>
 		<div class="sk-overlay"></div>`;
 	root.appendChild(el);
 
 	const q = <T extends HTMLElement>(sel: string) => el.querySelector(sel) as T;
 	const chestsEl = q(".sk-chests");
-	const o2Fill = q(".sk-bar-fill");
-	const o2Bar = q(".sk-bar");
+	const o2Bar = q(".sk-bar:not(.sk-hull)");
+	const o2Fill = o2Bar.querySelector(".sk-bar-fill") as HTMLElement;
+	const hullBar = q(".sk-hull");
+	const hullFill = hullBar.querySelector(".sk-bar-fill") as HTMLElement;
+	const hurtEl = q(".sk-hurt");
 	const depthEl = q(".sk-depth");
 	const compass = q(".sk-compass");
 	const arrow = q(".sk-arrow");
@@ -48,6 +53,17 @@ export function createHud(root: HTMLElement, totalChests: number) {
 			o2Fill.style.width = `${Math.max(0, ratio) * 100}%`;
 			o2Bar.classList.toggle("is-low", ratio < 0.2);
 		},
+		/** ratio: 0..1 */
+		setHull(ratio: number) {
+			hullFill.style.width = `${Math.max(0, ratio) * 100}%`;
+			hullBar.classList.toggle("is-low", ratio < 0.3);
+		},
+		/** 被弾したときの赤いフラッシュ */
+		hurt() {
+			hurtEl.classList.remove("is-on");
+			void hurtEl.offsetWidth; // アニメーションを最初から再生し直す
+			hurtEl.classList.add("is-on");
+		},
 		setDepth(m: number) {
 			depthEl.textContent = `${Math.round(m)} m`;
 		},
@@ -56,12 +72,14 @@ export function createHud(root: HTMLElement, totalChests: number) {
 			sonarFill.style.width = `${ratio * 100}%`;
 			sonarFill.parentElement?.classList.toggle("is-ready", ratio >= 1);
 		},
-		/** angle: 艇の正面を 0 とした目標の向き（ラジアン、右回り正） */
-		showCompass(angle: number, dist: number, alpha: number) {
+		/** angle: 艇の正面を 0 とした目標の向き（ラジアン、右回り正）。dy: 目標の高さ − 艇の高さ */
+		showCompass(angle: number, dist: number, dy: number, alpha: number) {
 			compass.hidden = alpha <= 0;
 			compass.style.opacity = String(Math.min(1, alpha));
 			arrow.style.transform = `rotate(${angle}rad)`;
-			distEl.textContent = `約 ${Math.round(dist)} m`;
+			const m = Math.round(dy);
+			const vertical = Math.abs(m) < 3 ? "同じ深さ" : m > 0 ? `▲ ${m} m 上` : `▼ ${-m} m 下`;
+			distEl.textContent = `約 ${Math.round(dist)} m ・ ${vertical}`;
 		},
 		/** ソナーを打った瞬間の、画面中央から広がる波紋 */
 		pulse() {

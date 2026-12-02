@@ -24,11 +24,12 @@ const canonical = new URL(gamePageUrl(game), Astro.site);
 	<body>
 		<div id="game-root" data-slug={game.slug}></div>
 		<div id="game-status" role="status">読み込み中…</div>
-		<a id="game-back" href={gamePageUrl(game)} target="_top" hidden>← {game.title} のページへ</a>
+		<a id="game-back" href={gamePageUrl(game)} target="_top" data-no-swup hidden>← {game.title} のページへ</a>
 	</body>
 </html>
 
-<style is:global>
+<!-- is:inline 必須。is:global だと Astro が全ページ共通の CSS に混ぜ、サイト全体がスクロール不能になる -->
+<style is:inline>
 	html,
 	body {
 		margin: 0;

@@ -1,5 +1,9 @@
 // HUD のスタイル。.css を import すると Astro がサイト共通の CSS に混ぜてしまうため、文字列で持って実行時に注入する
 export const hudCss = `
+html:not(.sk-playing),
+html:not(.sk-playing) body {
+	touch-action: pan-y;
+}
 .sk-hud {
 	position: absolute;
 	inset: 0;
@@ -65,6 +69,31 @@ export const hudCss = `
 .sk-bar.is-low .sk-bar-fill {
 	background: #ff5d6c;
 	animation: sk-blink 0.6s steps(2) infinite;
+}
+.sk-hull .sk-bar-fill {
+	background: linear-gradient(90deg, #ffb347, #ffd98a);
+}
+.sk-hull.is-low .sk-bar-fill {
+	background: #ff5d6c;
+	animation: sk-blink 0.6s steps(2) infinite;
+}
+/* 被弾時に画面のふちが赤く光る */
+.sk-hurt {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	box-shadow: inset 0 0 120px 30px rgba(255, 40, 70, 0.75);
+}
+.sk-hurt.is-on {
+	animation: sk-hurt 0.6s ease-out;
+}
+@keyframes sk-hurt {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+	}
 }
 .sk-sonar-bar {
 	width: 70px;

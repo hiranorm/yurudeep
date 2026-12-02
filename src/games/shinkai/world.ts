@@ -26,10 +26,15 @@ export function terrainHeight(x: number, z: number) {
 		0.6 * Math.sin(x * 0.41 + z * 0.37);
 	// 外周は崖のようにせり上がり、自然な壁になる
 	h += Math.max(0, r - WORLD_RADIUS + 25) ** 1.6 * 0.12;
-	// 北東に深い溝（海溝もどき）
-	const trench = Math.exp(-(((x - 60) * 0.7 + (z - 40) * 0.7) ** 2) / 260);
-	h -= trench * 9 * (0.6 + 0.4 * Math.sin(z * 0.03));
+	// 北東に深い溝（海溝もどき）。底に宝箱を1つ沈める
+	const trench = Math.exp(-(trenchOffset(x, z) ** 2) / 420);
+	h -= trench * 20 * (0.65 + 0.35 * Math.sin(z * 0.03));
 	return h;
+}
+
+/** 海溝の中心線（x + z = 100）からの距離 */
+export function trenchOffset(x: number, z: number) {
+	return (x - 60) * 0.7 + (z - 40) * 0.7;
 }
 
 /** 円盤の外周付近まで含めて、行けない場所に置かないためのチェック */
@@ -298,24 +303,58 @@ function buildChest(glowTex: THREE.Texture): Chest {
 	return { group, lid, glow, found: false, openT: 0, pingT: 0 };
 }
 
-export function placeChests(rand: () => number, count: number, glowTex: THREE.Texture) {
-	const chests: Chest[] = [];
-	const spots: THREE.Vector2[] = [];
+export type ChestSpot = { x: number; z: number; y: number; kind: "pillar" | "trench" | "floor" };
+
+/**
+ * 宝箱の置き場所を決める。上下に動かないと取れないよう、
+ * 岩の塔のてっぺんに2つ、海溝の底に1つ、残りを海底に置く
+ */
+export function chooseChestSpots(
+	rand: () => number,
+	count: number,
+	pillars: { x: number; z: number; r: number; top: number }[],
+) {
+	const spots: ChestSpot[] = [];
+	const farFromSpots = (x: number, z: number, d: number) =>
+		Math.hypot(x, z) > 45 && spots.every((s) => Math.hypot(s.x - x, s.z - z) >= d);
+
+	for (const p of [...pillars].sort((a, b) => b.top - a.top)) {
+		if (spots.length >= 2) break;
+		if (farFromSpots(p.x, p.z, 60)) spots.push({ x: p.x, z: p.z, y: p.top, kind: "pillar" });
+	}
+
+	let deepest: ChestSpot | null = null;
+	for (let i = 0; i < 80; i++) {
+		const z = -60 + rand() * 160;
+		const x = 100 - z;
+		if (Math.hypot(x, z) > WORLD_RADIUS - 35 || !farFromSpots(x, z, 50)) continue;
+		const y = terrainHeight(x, z);
+		if (!deepest || y < deepest.y) deepest = { x, z, y, kind: "trench" };
+	}
+	if (deepest) spots.push(deepest);
+
 	let guard = 0;
-	while (chests.length < count && guard++ < 5000) {
+	while (spots.length < count && guard++ < 5000) {
 		const angle = rand() * Math.PI * 2;
 		const dist = 40 + rand() * (WORLD_RADIUS - 70);
 		const x = Math.cos(angle) * dist;
 		const z = Math.sin(angle) * dist;
-		if (spots.some((s) => s.distanceTo(new THREE.Vector2(x, z)) < 55)) continue;
-		spots.push(new THREE.Vector2(x, z));
-		const chest = buildChest(glowTex);
-		const y = terrainHeight(x, z);
-		chest.group.position.set(x, y - 0.25, z);
-		chest.group.rotation.set((rand() - 0.5) * 0.25, rand() * Math.PI * 2, (rand() - 0.5) * 0.25);
-		chests.push(chest);
+		if (!farFromSpots(x, z, 50)) continue;
+		if (pillars.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + 8)) continue;
+		spots.push({ x, z, y: terrainHeight(x, z), kind: "floor" });
 	}
-	return chests;
+	return spots;
+}
+
+export function placeChests(rand: () => number, spots: ChestSpot[], glowTex: THREE.Texture) {
+	return spots.map((spot) => {
+		const chest = buildChest(glowTex);
+		const onPillar = spot.kind === "pillar";
+		chest.group.position.set(spot.x, spot.y - (onPillar ? 0.05 : 0.25), spot.z);
+		const tilt = onPillar ? 0 : 0.25;
+		chest.group.rotation.set((rand() - 0.5) * tilt, rand() * Math.PI * 2, (rand() - 0.5) * tilt);
+		return chest;
+	});
 }
 
 export function buildWorld(

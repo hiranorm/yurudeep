@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { GameContext } from "../types";
+import { buildJellies, buildPillars, hitJelly, updateJellies } from "./hazards";
 import { createHud } from "./hud";
 import { createInput } from "./input";
 import { buildSubmarine } from "./submarine";
@@ -8,20 +9,26 @@ import {
 	type Chest,
 	WORLD_RADIUS,
 	buildWorld,
+	chooseChestSpots,
 	glowTexture,
 	placeChests,
 	terrainHeight,
+	trenchOffset,
 } from "./world";
 
 const CHEST_COUNT = 5;
-const OXYGEN_MAX = 180; // 秒
-const OXYGEN_BONUS = 20; // 宝箱1つで回復する秒数
+const OXYGEN_MAX = 160; // 秒
+const OXYGEN_BONUS = 15; // 宝箱1つで回復する秒数
+const HULL_MAX = 100;
+const JELLY_DAMAGE = 22;
+const INVULN_TIME = 1.4; // 被弾直後の無敵時間（秒）
 const SONAR_COOLDOWN = 3.5;
 const FIND_RADIUS = 5.5;
 const START = new THREE.Vector3(0, 9, 0);
 const BEST_KEY = "yurudeep-games:shinkai:best";
 
 type Phase = "title" | "playing" | "ended";
+type EndReason = "won" | "oxygen" | "hull";
 
 export function mount({ root, isTouch }: GameContext) {
 	// --- three.js の土台 ---
@@ -47,7 +54,21 @@ export function mount({ root, isTouch }: GameContext) {
 	const time = { value: 0 };
 	const glowTex = glowTexture();
 	const { rand, snow } = buildWorld(scene, 20261202, time, glowTex);
-	const chests = placeChests(rand, CHEST_COUNT, glowTex);
+	// 岩の塔（スタート地点と海溝の中は避ける）
+	const { group: pillarGroup, pillars } = buildPillars(
+		rand,
+		(x, z) => Math.hypot(x - START.x, z - START.z) < 26 || Math.abs(trenchOffset(x, z)) < 22,
+	);
+	scene.add(pillarGroup);
+	const spots = chooseChestSpots(rand, CHEST_COUNT, pillars);
+	const chests = placeChests(rand, spots, glowTex);
+	const { group: jellyGroup, jellies } = buildJellies(
+		rand,
+		glowTex,
+		chests.map((c) => c.group.position),
+		START,
+	);
+	scene.add(jellyGroup);
 	// ソナーで探知したとき、霧を無視して遠くからでも見える目印
 	const beacons = chests.map((chest) => {
 		const s = new THREE.Sprite(
@@ -151,6 +172,9 @@ export function mount({ root, isTouch }: GameContext) {
 	let pingTarget: Chest | null = null;
 	let compassT = 0;
 	let wallWarnCd = 0;
+	let hull = HULL_MAX;
+	let invuln = 0;
+	let shake = 0;
 	const camPos = new THREE.Vector3();
 	const camLook = new THREE.Vector3();
 
@@ -160,6 +184,9 @@ export function mount({ root, isTouch }: GameContext) {
 		speed = 0;
 		vy = 0;
 		oxygen = OXYGEN_MAX;
+		hull = HULL_MAX;
+		invuln = 0;
+		shake = 0;
 		found = 0;
 		elapsed = 0;
 		sonarCd = 0;
@@ -173,7 +200,7 @@ export function mount({ root, isTouch }: GameContext) {
 			c.lid.rotation.x = 0;
 		}
 		hud.setChests(0);
-		hud.showCompass(0, 0, 0);
+		hud.showCompass(0, 0, 0, 0);
 	}
 
 	const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -186,6 +213,7 @@ export function mount({ root, isTouch }: GameContext) {
 			`<div>
 				<h1>しんかい たからさがし</h1>
 				<p>深海に沈んだ ${CHEST_COUNT} つの宝箱を、酸素が尽きる前に見つけ出そう。</p>
+				<p>宝箱は海底だけでなく、岩の塔の上や海溝の底にもある。光るクラゲと岩には要注意。</p>
 				<p class="sk-small">${controlsHint}</p>
 				<div class="sk-cta">${isTouch ? "タップ" : "クリック"}してもぐる</div>
 			</div>`,
@@ -201,10 +229,10 @@ export function mount({ root, isTouch }: GameContext) {
 		hud.toast("ソナーで宝箱の方角を探ろう");
 	}
 
-	function endGame(won: boolean) {
+	function endGame(reason: EndReason) {
 		phase = "ended";
 		let body: string;
-		if (won) {
+		if (reason === "won") {
 			const prev = Number(localStorage.getItem(BEST_KEY) ?? "0");
 			const isBest = !prev || elapsed < prev;
 			if (isBest) localStorage.setItem(BEST_KEY, String(elapsed));
@@ -213,9 +241,13 @@ export function mount({ root, isTouch }: GameContext) {
 				<p class="sk-small">${isBest ? "自己ベスト更新！" : `自己ベスト ${fmtTime(prev)}`}</p>`;
 			[523, 659, 784, 1047].forEach((f, i) => beep(f, i * 0.12, 0.5, 0.18, "triangle"));
 		} else {
-			body = `<h1>酸素が尽きた…</h1>
+			const [title, tip] =
+				reason === "hull"
+					? ["船体が持たなかった…", "クラゲは上下にただよう。真上か真下をすり抜けよう"]
+					: ["酸素が尽きた…", "ソナーはこまめに打つのがコツ"];
+			body = `<h1>${title}</h1>
 				<p>見つけた宝箱 ${found} / ${CHEST_COUNT}</p>
-				<p class="sk-small">ソナーはこまめに打つのがコツ</p>`;
+				<p class="sk-small">${tip}</p>`;
 			beep(220, 0, 0.8, 0.15, "sawtooth");
 		}
 		hud.showOverlay(`<div>${body}<div class="sk-cta">もう一度もぐる</div></div>`, startGame);
@@ -261,10 +293,22 @@ export function mount({ root, isTouch }: GameContext) {
 			compassT = 0;
 		}
 		if (found >= CHEST_COUNT) {
-			setTimeout(() => phase === "playing" && endGame(true), 900);
+			setTimeout(() => phase === "playing" && endGame("won"), 900);
 		} else {
 			hud.toast(`宝箱をみつけた！ 酸素 +${OXYGEN_BONUS} 秒（のこり ${CHEST_COUNT - found} 個）`);
 		}
+	}
+
+	function damage(amount: number, message: string) {
+		if (invuln > 0 || phase !== "playing") return;
+		hull = Math.max(0, hull - amount);
+		invuln = INVULN_TIME;
+		shake = 0.5;
+		hud.hurt();
+		hud.toast(message, 1400);
+		beep(90, 0, 0.35, 0.3, "sawtooth");
+		beep(60, 0.05, 0.4, 0.25, "square");
+		if (hull <= 0) endGame("hull");
 	}
 
 	// --- 1フレームの更新 ---
@@ -314,12 +358,43 @@ export function mount({ root, isTouch }: GameContext) {
 				vy = Math.min(0, vy);
 			}
 
+			// 岩の塔：上に乗るか、横から当たれば押し戻して船体にダメージ
+			for (const p of pillars) {
+				const dx = pos.x - p.x;
+				const dz = pos.z - p.z;
+				const d = Math.hypot(dx, dz);
+				const reach = p.r + 1.6;
+				if (d >= reach || pos.y > p.top + 1.4) continue;
+				if (pos.y > p.top - 0.6) {
+					pos.y = p.top + 1.4;
+					vy = Math.max(0, vy);
+					continue;
+				}
+				const nx = dx / (d || 1);
+				const nz = dz / (d || 1);
+				pos.x = p.x + nx * reach;
+				pos.z = p.z + nz * reach;
+				const impact = -(forwardV.x * nx + forwardV.z * nz) * speed;
+				if (impact > 6) damage(Math.min(35, 8 + (impact - 6) * 3), "岩にぶつかった！");
+				speed *= 0.3;
+			}
+
+			invuln = Math.max(0, invuln - dt);
+			const jelly = hitJelly(jellies, pos);
+			if (jelly && invuln <= 0) {
+				// 刺されたら、クラゲから離れる向きに弾かれる
+				const away = new THREE.Vector3().subVectors(pos, jelly.pos).setY(0).normalize();
+				pos.addScaledVector(away, 2.5);
+				speed = Math.min(speed, 2);
+				damage(JELLY_DAMAGE, "クラゲに刺された！");
+			}
+
 			for (const c of chests) {
 				if (!c.found && c.group.position.distanceTo(pos) < FIND_RADIUS) collect(c);
 			}
-			if (oxygen <= 0) {
+			if (oxygen <= 0 && phase === "playing") {
 				oxygen = 0;
-				endGame(false);
+				endGame("oxygen");
 			}
 			sub.group.rotation.set(-vy * 0.04, yaw, -inp.turn * 0.18 * Math.min(1, Math.abs(speed) / 8 + 0.3));
 		} else {
@@ -329,8 +404,13 @@ export function mount({ root, isTouch }: GameContext) {
 			sub.group.rotation.set(0, yaw, Math.sin(t * 0.7) * 0.05);
 		}
 
+		updateJellies(jellies, t);
+		document.documentElement.classList.toggle("sk-playing", phase === "playing");
+
 		const bob = Math.sin(t * 1.3) * 0.15;
 		sub.group.position.set(pos.x, pos.y + bob, pos.z);
+		// 無敵時間中は点滅させる
+		sub.group.visible = invuln <= 0 || Math.floor(invuln * 12) % 2 === 0;
 		sub.propeller.rotation.z += dt * (2 + Math.abs(speed) * 2.2);
 
 		// 泡
@@ -382,12 +462,13 @@ export function mount({ root, isTouch }: GameContext) {
 			const dz = pingTarget.group.position.z - pos.z;
 			let rel = Math.atan2(dx, dz) - yaw;
 			rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-			hud.showCompass(-rel, Math.hypot(dx, dz), compassT);
+			hud.showCompass(-rel, Math.hypot(dx, dz), pingTarget.group.position.y - pos.y, compassT);
 		} else {
-			hud.showCompass(0, 0, 0);
+			hud.showCompass(0, 0, 0, 0);
 		}
 
 		hud.setOxygen(oxygen / OXYGEN_MAX);
+		hud.setHull(hull / HULL_MAX);
 		hud.setDepth(310 + (CEILING_Y - pos.y) * 6);
 		hud.setSonar(1 - sonarCd / SONAR_COOLDOWN);
 
@@ -407,6 +488,11 @@ export function mount({ root, isTouch }: GameContext) {
 		camLook.lerp(look, camLook.lengthSq() === 0 ? 1 : follow);
 		camera.position.copy(camPos);
 		camera.lookAt(camLook);
+		if (shake > 0) {
+			shake = Math.max(0, shake - dt);
+			camera.position.x += (Math.random() - 0.5) * shake * 1.2;
+			camera.position.y += (Math.random() - 0.5) * shake * 1.2;
+		}
 	}
 
 	// --- サイズ追従・ループ・一時停止 ---
@@ -453,8 +539,17 @@ export function mount({ root, isTouch }: GameContext) {
 	if (import.meta.env.DEV) {
 		Object.assign(window, {
 			__shinkai: {
-				info: () => ({ phase, found, oxygen, elapsed, pos: pos.toArray(), yaw }),
+				info: () => ({ phase, found, oxygen, hull, elapsed, pos: pos.toArray(), yaw }),
 				chests: () => chests.map((c) => c.group.position.toArray()),
+				spots: () => spots.map((s) => s.kind),
+				pillars: () => pillars,
+				jellies: () => jellies.map((j) => j.pos.toArray()),
+				setYaw: (v: number) => {
+					yaw = v;
+				},
+				setSpeed: (v: number) => {
+					speed = v;
+				},
 				warp: (x: number, y: number, z: number) => pos.set(x, y, z),
 				setOxygen: (v: number) => {
 					oxygen = v;
