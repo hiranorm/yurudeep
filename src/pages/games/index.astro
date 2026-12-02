@@ -1,0 +1,48 @@
+---
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { gamePageUrl, sortedGames } from "../../data/games";
+---
+
+<MainGridLayout title="Games" description="ブラウザでそのまま遊べる、ゆるディープのミニゲーム倉庫">
+	<div class="card-base z-10 px-6 md:px-9 py-6 relative w-full">
+		<h1 class="text-3xl font-bold text-90 mb-2">Games</h1>
+		<p class="text-75 mb-1">ブラウザでそのまま遊べる、ちいさなゲームの倉庫。</p>
+		<p class="text-sm text-50 mb-8">
+			three.js などで作ったものを、思いついたぶんだけ増やしていく。インストール不要・登録不要。
+		</p>
+
+		<div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+			{sortedGames.map((game) => (
+				<a
+					href={gamePageUrl(game)}
+					class="block rounded-xl border border-current/15 overflow-hidden hover:border-[var(--primary)] hover:bg-[var(--btn-plain-bg-hover)] transition-all group"
+				>
+					<div class="aspect-[16/10] overflow-hidden bg-black">
+						<img
+							src={game.thumbnail}
+							alt={`${game.title} のスクリーンショット`}
+							width="640"
+							height="400"
+							loading="lazy"
+							class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+						/>
+					</div>
+					<div class="p-4">
+						<div class="flex items-center gap-2 mb-1">
+							<span class="font-bold text-lg text-90 group-hover:text-[var(--primary)] transition-colors">
+								{game.title}
+							</span>
+							{game.tech.map((t) => (
+								<span class="text-[10px] px-1.5 py-0.5 rounded bg-[var(--btn-regular-bg)] text-[var(--btn-content)]">
+									{t}
+								</span>
+							))}
+						</div>
+						<div class="text-sm text-75 mb-2">{game.tagline}</div>
+						<div class="text-xs text-50 leading-relaxed">{game.description}</div>
+					</div>
+				</a>
+			))}
+		</div>
+	</div>
+</MainGridLayout>

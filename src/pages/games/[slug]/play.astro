@@ -1,0 +1,125 @@
+---
+// ゲーム本体を動かす素のページ。ブログのレイアウト（swup・ナビバー）を一切通さない。
+// 詳細ページ /games/{slug}/ から iframe で埋め込まれるほか、単体で開けば全画面で遊べる。
+import { type Game, gamePageUrl, games } from "../../../data/games";
+
+export function getStaticPaths() {
+	return games.map((game) => ({ params: { slug: game.slug }, props: { game } }));
+}
+
+const { game } = Astro.props as { game: Game };
+const canonical = new URL(gamePageUrl(game), Astro.site);
+---
+
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+		<meta name="robots" content="noindex" />
+		<link rel="canonical" href={canonical} />
+		<link rel="icon" href="/favicon.ico" />
+		<title>{game.title} — ゆるディープ Games</title>
+	</head>
+	<body>
+		<div id="game-root" data-slug={game.slug}></div>
+		<div id="game-status" role="status">読み込み中…</div>
+		<a id="game-back" href={gamePageUrl(game)} target="_top" hidden>← {game.title} のページへ</a>
+	</body>
+</html>
+
+<style is:global>
+	html,
+	body {
+		margin: 0;
+		height: 100%;
+		overflow: hidden;
+		background: #02060d;
+		color: #e6f1ff;
+		font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-tap-highlight-color: transparent;
+		touch-action: none;
+	}
+	#game-root {
+		position: fixed;
+		inset: 0;
+	}
+	#game-status {
+		position: fixed;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		padding: 2rem;
+		text-align: center;
+		line-height: 1.8;
+		font-size: 0.95rem;
+		opacity: 0.8;
+		pointer-events: none;
+	}
+	#game-status:empty {
+		display: none;
+	}
+	#game-back {
+		position: fixed;
+		left: 12px;
+		bottom: 12px;
+		font-size: 12px;
+		color: #9cc3ff;
+		opacity: 0.7;
+		text-decoration: none;
+	}
+</style>
+
+<script>
+	import type { GameModule } from "../../../games/types";
+
+	// src/games/*/index.ts を slug ごとに別チャンクとして読み込む（three.js もここで初めて読まれる）
+	const modules = import.meta.glob<GameModule>("../../../games/*/index.ts");
+
+	const root = document.getElementById("game-root") as HTMLElement;
+	const status = document.getElementById("game-status") as HTMLElement;
+	const slug = root.dataset.slug;
+
+	// 単体で開かれたとき（iframe の外）だけ、元ページへの戻りリンクを出す
+	if (window.top === window.self) {
+		(document.getElementById("game-back") as HTMLElement).hidden = false;
+	}
+
+	function hasWebGL() {
+		try {
+			const canvas = document.createElement("canvas");
+			return !!(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+		} catch {
+			return false;
+		}
+	}
+
+	async function boot() {
+		const loader = modules[`../../../games/${slug}/index.ts`];
+		if (!loader) {
+			status.textContent = `ゲーム「${slug}」が見つからない。`;
+			return;
+		}
+		if (!hasWebGL()) {
+			status.textContent =
+				"このブラウザでは WebGL が使えないため、ゲームを表示できない。設定でハードウェアアクセラレーションを有効にするか、別のブラウザで試してほしい。";
+			return;
+		}
+		try {
+			const game = await loader();
+			// ?touch=1 でタッチ操作UIを強制表示できる（PCでの確認用）
+			const isTouch =
+				new URLSearchParams(location.search).get("touch") === "1" ||
+				matchMedia("(pointer: coarse)").matches;
+			await game.mount({ root, isTouch });
+			status.textContent = "";
+		} catch (error) {
+			console.error(error);
+			status.textContent = "ゲームの読み込みに失敗した。ページを再読み込みしてほしい。";
+		}
+	}
+
+	boot();
+</script>

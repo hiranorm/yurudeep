@@ -1,0 +1,93 @@
+---
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import {
+	type Game,
+	gamePlayUrl,
+	games,
+} from "../../../data/games";
+
+export function getStaticPaths() {
+	return games.map((game) => ({ params: { slug: game.slug }, props: { game } }));
+}
+
+const { game } = Astro.props as { game: Game };
+const playUrl = gamePlayUrl(game);
+---
+
+<MainGridLayout title={`${game.title} — Games`} description={game.description}>
+	<div class="card-base z-10 px-6 md:px-9 py-6 relative w-full">
+		<nav class="text-xs text-50 mb-4 flex items-center gap-1.5">
+			<a href="/games/" class="hover:text-[var(--primary)] transition-colors">Games</a>
+			<span>/</span>
+			<span class="text-75">{game.title}</span>
+		</nav>
+
+		<h1 class="text-2xl md:text-3xl font-bold text-90 mb-1">{game.title}</h1>
+		<p class="text-sm text-50 mb-5">{game.tagline}</p>
+
+		<!-- ゲーム本体は iframe で隔離する（swup のページ遷移で iframe ごと破棄され、ループも止まる）。スマホ幅ではタッチ操作が収まるよう縦長にする -->
+		<div
+			class="game-frame w-full aspect-[3/4] sm:aspect-[var(--game-ar)] rounded-xl overflow-hidden bg-black ring-1 ring-black/10 mb-3"
+			style={`--game-ar: ${game.aspectRatio ?? "16 / 10"}`}
+		>
+			<iframe
+				src={playUrl}
+				title={game.title}
+				class="w-full h-full block border-0"
+				allow="fullscreen; gamepad"
+				loading="eager"
+			></iframe>
+		</div>
+		<div class="flex flex-wrap items-center justify-between gap-2 mb-8">
+			<p class="text-xs text-50">
+				画面をクリック（タップ）してからキー操作が効く。スマホは全画面のほうが遊びやすい。
+			</p>
+			<a
+				href={playUrl}
+				data-no-swup
+				class="btn-regular rounded-lg px-4 py-2 text-sm font-bold active:scale-95"
+			>
+				全画面で遊ぶ
+			</a>
+		</div>
+
+		<section class="mb-8">
+			<h2 class="text-lg font-bold text-90 mb-2">あそびかた</h2>
+			<p class="text-sm text-75 leading-relaxed">{game.description}</p>
+		</section>
+
+		<section class="mb-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+			<div>
+				<h3 class="text-sm font-bold text-75 mb-2">キーボード</h3>
+				<table class="text-sm w-full">
+					<tbody>
+						{game.controls.pc.map((c) => (
+							<tr class="border-b border-[var(--line-divider)] last:border-0">
+								<td class="py-1.5 pr-4 font-mono text-[var(--primary)] whitespace-nowrap">{c.input}</td>
+								<td class="py-1.5 text-75">{c.action}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+			<div>
+				<h3 class="text-sm font-bold text-75 mb-2">スマホ・タブレット</h3>
+				<table class="text-sm w-full">
+					<tbody>
+						{game.controls.touch.map((c) => (
+							<tr class="border-b border-[var(--line-divider)] last:border-0">
+								<td class="py-1.5 pr-4 text-[var(--primary)] whitespace-nowrap">{c.input}</td>
+								<td class="py-1.5 text-75">{c.action}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+		</section>
+
+		<p class="text-xs text-50 mt-6">
+			公開: {game.published} ・ 使った技術: {game.tech.join(" / ")}
+		</p>
+	</div>
+</MainGridLayout>
+

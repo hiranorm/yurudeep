@@ -101,7 +101,10 @@ export default defineConfig({
 			}
 		}),
         svelte(),
-		sitemap(),
+		sitemap({
+			// ゲーム本体（iframe の中身）は検索に出さない。詳細ページ /games/{slug}/ を正とする
+			filter: (page) => !/\/games\/[^/]+\/play\/$/.test(page),
+		}),
 	],
 	markdown: {
 		remarkPlugins: [

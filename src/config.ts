@@ -88,6 +88,11 @@ export const navBarConfig: NavBarConfig = {
 			),
 		},
 		{
+			name: "Games",
+			url: "/games/",
+			external: false,
+		},
+		{
 			name: "Kaggle",
 			url: "/kaggle/",
 			external: false,
