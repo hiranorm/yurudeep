@@ -25,7 +25,14 @@ const KEYMAP: Record<string, keyof typeof keyState> = {
 	KeyQ: "sink",
 	KeyZ: "sink",
 };
-const keyState = { up: false, down: false, left: false, right: false, rise: false, sink: false };
+const keyState = {
+	up: false,
+	down: false,
+	left: false,
+	right: false,
+	rise: false,
+	sink: false,
+};
 
 export function createInput(root: HTMLElement, isTouch: boolean) {
 	const state: InputState = { forward: 0, turn: 0, rise: 0, sonar: false };

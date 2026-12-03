@@ -78,7 +78,8 @@ export function createHud(root: HTMLElement, totalChests: number) {
 			compass.style.opacity = String(Math.min(1, alpha));
 			arrow.style.transform = `rotate(${angle}rad)`;
 			const m = Math.round(dy);
-			const vertical = Math.abs(m) < 3 ? "同じ深さ" : m > 0 ? `▲ ${m} m 上` : `▼ ${-m} m 下`;
+			const vertical =
+				Math.abs(m) < 3 ? "同じ深さ" : m > 0 ? `▲ ${m} m 上` : `▼ ${-m} m 下`;
 			distEl.textContent = `約 ${Math.round(dist)} m ・ ${vertical}`;
 		},
 		/** ソナーを打った瞬間の、画面中央から広がる波紋 */
@@ -92,14 +93,22 @@ export function createHud(root: HTMLElement, totalChests: number) {
 			toast.textContent = text;
 			toast.classList.add("is-shown");
 			clearTimeout(toastTimer);
-			toastTimer = window.setTimeout(() => toast.classList.remove("is-shown"), ms);
+			toastTimer = window.setTimeout(
+				() => toast.classList.remove("is-shown"),
+				ms,
+			);
 		},
 		/** オーバーレイを出し、クリック（タップ／Enter／Space）で onStart を呼ぶ */
 		showOverlay(html: string, onStart: () => void) {
 			overlay.innerHTML = html;
 			overlay.classList.add("is-shown");
 			const go = (e: Event) => {
-				if (e instanceof KeyboardEvent && e.code !== "Enter" && e.code !== "Space") return;
+				if (
+					e instanceof KeyboardEvent &&
+					e.code !== "Enter" &&
+					e.code !== "Space"
+				)
+					return;
 				e.preventDefault();
 				overlay.removeEventListener("pointerup", go);
 				window.removeEventListener("keydown", go);

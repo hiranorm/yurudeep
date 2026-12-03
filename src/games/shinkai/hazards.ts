@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CEILING_Y, WORLD_RADIUS, terrainHeight } from "./world";
+import { CEILING_Y, terrainHeight, WORLD_RADIUS } from "./world";
 
 // ---------------------------------------------------------------------------
 // 岩の塔：海底から突き出た柱。上に宝箱を置き、上下の移動を求める。ぶつかると船体が傷つく
@@ -7,10 +7,17 @@ import { CEILING_Y, WORLD_RADIUS, terrainHeight } from "./world";
 
 export type Pillar = { x: number; z: number; r: number; top: number };
 
-export function buildPillars(rand: () => number, avoid: (x: number, z: number) => boolean) {
+export function buildPillars(
+	rand: () => number,
+	avoid: (x: number, z: number) => boolean,
+) {
 	const pillars: Pillar[] = [];
 	const group = new THREE.Group();
-	const mat = new THREE.MeshStandardMaterial({ color: "#4a5254", roughness: 1, flatShading: true });
+	const mat = new THREE.MeshStandardMaterial({
+		color: "#4a5254",
+		roughness: 1,
+		flatShading: true,
+	});
 	let guard = 0;
 	while (pillars.length < 16 && guard++ < 4000) {
 		const angle = rand() * Math.PI * 2;
@@ -34,7 +41,9 @@ export function buildPillars(rand: () => number, avoid: (x: number, z: number) =
 			if (vy > h - 0.01) continue;
 			const vx = p.getX(i);
 			const vz = p.getZ(i);
-			const k = 1 + 0.22 * Math.sin(vy * 0.9 + vx * 1.7) * Math.cos(vz * 1.3 + vy * 0.4);
+			const k =
+				1 +
+				0.22 * Math.sin(vy * 0.9 + vx * 1.7) * Math.cos(vz * 1.3 + vy * 0.4);
 			p.setXYZ(i, vx * k, vy, vz * k);
 		}
 		geo.computeVertexNormals();
@@ -68,7 +77,15 @@ export function buildJellies(
 	start: THREE.Vector3,
 ) {
 	const group = new THREE.Group();
-	const bellGeo = new THREE.SphereGeometry(1.3, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+	const bellGeo = new THREE.SphereGeometry(
+		1.3,
+		18,
+		10,
+		0,
+		Math.PI * 2,
+		0,
+		Math.PI / 2,
+	);
 	const palette = ["#ff6ad5", "#b07bff", "#6ad7ff"];
 	const mats = palette.map(
 		(c) =>
@@ -102,7 +119,10 @@ export function buildJellies(
 		}
 	}
 	const tentacleGeo = new THREE.BufferGeometry();
-	tentacleGeo.setAttribute("position", new THREE.Float32BufferAttribute(tentaclePts, 3));
+	tentacleGeo.setAttribute(
+		"position",
+		new THREE.Float32BufferAttribute(tentaclePts, 3),
+	);
 
 	const jellies: Jelly[] = [];
 	const add = (home: THREE.Vector3) => {
@@ -112,7 +132,11 @@ export function buildJellies(
 		g.add(bell);
 		const tentacles = new THREE.LineSegments(
 			tentacleGeo,
-			new THREE.LineBasicMaterial({ color: palette[ci], transparent: true, opacity: 0.55 }),
+			new THREE.LineBasicMaterial({
+				color: palette[ci],
+				transparent: true,
+				opacity: 0.55,
+			}),
 		);
 		g.add(tentacles);
 		const glow = new THREE.Sprite(

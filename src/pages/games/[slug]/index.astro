@@ -1,13 +1,12 @@
 ---
 import MainGridLayout from "@layouts/MainGridLayout.astro";
-import {
-	type Game,
-	gamePlayUrl,
-	games,
-} from "../../../data/games";
+import { type Game, gamePlayUrl, games } from "../../../data/games";
 
 export function getStaticPaths() {
-	return games.map((game) => ({ params: { slug: game.slug }, props: { game } }));
+	return games.map((game) => ({
+		params: { slug: game.slug },
+		props: { game },
+	}));
 }
 
 const { game } = Astro.props as { game: Game };

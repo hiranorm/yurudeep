@@ -5,15 +5,15 @@ import { createHud } from "./hud";
 import { createInput } from "./input";
 import { buildSubmarine } from "./submarine";
 import {
+	buildWorld,
 	CEILING_Y,
 	type Chest,
-	WORLD_RADIUS,
-	buildWorld,
 	chooseChestSpots,
 	glowTexture,
 	placeChests,
 	terrainHeight,
 	trenchOffset,
+	WORLD_RADIUS,
 } from "./world";
 
 const CHEST_COUNT = 5;
@@ -32,7 +32,10 @@ type EndReason = "won" | "oxygen" | "hull";
 
 export function mount({ root, isTouch }: GameContext) {
 	// --- three.js の土台 ---
-	const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+	const renderer = new THREE.WebGLRenderer({
+		antialias: true,
+		powerPreference: "high-performance",
+	});
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
 	renderer.toneMappingExposure = 1.15;
@@ -57,7 +60,9 @@ export function mount({ root, isTouch }: GameContext) {
 	// 岩の塔（スタート地点と海溝の中は避ける）
 	const { group: pillarGroup, pillars } = buildPillars(
 		rand,
-		(x, z) => Math.hypot(x - START.x, z - START.z) < 26 || Math.abs(trenchOffset(x, z)) < 22,
+		(x, z) =>
+			Math.hypot(x - START.x, z - START.z) < 26 ||
+			Math.abs(trenchOffset(x, z)) < 22,
 	);
 	scene.add(pillarGroup);
 	const spots = chooseChestSpots(rand, CHEST_COUNT, pillars);
@@ -138,12 +143,21 @@ export function mount({ root, isTouch }: GameContext) {
 	let audio: AudioContext | null = null;
 	const ensureAudio = () => {
 		if (!audio) {
-			const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+			const Ctor =
+				window.AudioContext ??
+				(window as unknown as { webkitAudioContext: typeof AudioContext })
+					.webkitAudioContext;
 			if (Ctor) audio = new Ctor();
 		}
 		audio?.resume();
 	};
-	const beep = (freq: number, delay: number, dur: number, vol: number, type: OscillatorType = "sine") => {
+	const beep = (
+		freq: number,
+		delay: number,
+		dur: number,
+		vol: number,
+		type: OscillatorType = "sine",
+	) => {
 		if (!audio) return;
 		const t = audio.currentTime + delay;
 		const osc = audio.createOscillator();
@@ -203,7 +217,8 @@ export function mount({ root, isTouch }: GameContext) {
 		hud.showCompass(0, 0, 0, 0);
 	}
 
-	const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+	const fmtTime = (s: number) =>
+		`${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 	const controlsHint = isTouch
 		? "左のスティックで進む・曲がる、右の ▲▼ で上下、SONAR で宝箱の方角を探る"
 		: "W A S D / 矢印で移動、E・Q（Shift・Z）で上下、Space でソナー";
@@ -239,18 +254,26 @@ export function mount({ root, isTouch }: GameContext) {
 			body = `<h1>ぜんぶ見つけた！</h1>
 				<p>タイム ${fmtTime(elapsed)}　/　残りの酸素 ${Math.ceil(oxygen)} 秒</p>
 				<p class="sk-small">${isBest ? "自己ベスト更新！" : `自己ベスト ${fmtTime(prev)}`}</p>`;
-			[523, 659, 784, 1047].forEach((f, i) => beep(f, i * 0.12, 0.5, 0.18, "triangle"));
+			[523, 659, 784, 1047].forEach((f, i) => {
+				beep(f, i * 0.12, 0.5, 0.18, "triangle");
+			});
 		} else {
 			const [title, tip] =
 				reason === "hull"
-					? ["船体が持たなかった…", "クラゲは上下にただよう。真上か真下をすり抜けよう"]
+					? [
+							"船体が持たなかった…",
+							"クラゲは上下にただよう。真上か真下をすり抜けよう",
+						]
 					: ["酸素が尽きた…", "ソナーはこまめに打つのがコツ"];
 			body = `<h1>${title}</h1>
 				<p>見つけた宝箱 ${found} / ${CHEST_COUNT}</p>
 				<p class="sk-small">${tip}</p>`;
 			beep(220, 0, 0.8, 0.15, "sawtooth");
 		}
-		hud.showOverlay(`<div>${body}<div class="sk-cta">もう一度もぐる</div></div>`, startGame);
+		hud.showOverlay(
+			`<div>${body}<div class="sk-cta">もう一度もぐる</div></div>`,
+			startGame,
+		);
 	}
 
 	function fireSonar() {
@@ -287,7 +310,9 @@ export function mount({ root, isTouch }: GameContext) {
 		found += 1;
 		oxygen = Math.min(OXYGEN_MAX, oxygen + OXYGEN_BONUS);
 		hud.setChests(found);
-		[880, 1175, 1568].forEach((f, i) => beep(f, i * 0.09, 0.35, 0.15, "triangle"));
+		[880, 1175, 1568].forEach((f, i) => {
+			beep(f, i * 0.09, 0.35, 0.15, "triangle");
+		});
 		if (pingTarget === chest) {
 			pingTarget = null;
 			compassT = 0;
@@ -295,7 +320,9 @@ export function mount({ root, isTouch }: GameContext) {
 		if (found >= CHEST_COUNT) {
 			setTimeout(() => phase === "playing" && endGame("won"), 900);
 		} else {
-			hud.toast(`宝箱をみつけた！ 酸素 +${OXYGEN_BONUS} 秒（のこり ${CHEST_COUNT - found} 個）`);
+			hud.toast(
+				`宝箱をみつけた！ 酸素 +${OXYGEN_BONUS} 秒（のこり ${CHEST_COUNT - found} 個）`,
+			);
 		}
 	}
 
@@ -321,7 +348,11 @@ export function mount({ root, isTouch }: GameContext) {
 			elapsed += dt;
 			oxygen -= dt;
 			const inp = input.poll();
-			yaw += inp.turn * 1.7 * dt * (0.6 + 0.4 * Math.min(1, Math.abs(speed) / 6 + 0.5));
+			yaw +=
+				inp.turn *
+				1.7 *
+				dt *
+				(0.6 + 0.4 * Math.min(1, Math.abs(speed) / 6 + 0.5));
 			const targetSpeed = inp.forward >= 0 ? inp.forward * 13 : inp.forward * 5;
 			speed += (targetSpeed - speed) * Math.min(1, dt * 1.8);
 			vy += (inp.rise * 7 - vy) * Math.min(1, dt * 2.5);
@@ -375,7 +406,8 @@ export function mount({ root, isTouch }: GameContext) {
 				pos.x = p.x + nx * reach;
 				pos.z = p.z + nz * reach;
 				const impact = -(forwardV.x * nx + forwardV.z * nz) * speed;
-				if (impact > 6) damage(Math.min(35, 8 + (impact - 6) * 3), "岩にぶつかった！");
+				if (impact > 6)
+					damage(Math.min(35, 8 + (impact - 6) * 3), "岩にぶつかった！");
 				speed *= 0.3;
 			}
 
@@ -383,20 +415,28 @@ export function mount({ root, isTouch }: GameContext) {
 			const jelly = hitJelly(jellies, pos);
 			if (jelly && invuln <= 0) {
 				// 刺されたら、クラゲから離れる向きに弾かれる
-				const away = new THREE.Vector3().subVectors(pos, jelly.pos).setY(0).normalize();
+				const away = new THREE.Vector3()
+					.subVectors(pos, jelly.pos)
+					.setY(0)
+					.normalize();
 				pos.addScaledVector(away, 2.5);
 				speed = Math.min(speed, 2);
 				damage(JELLY_DAMAGE, "クラゲに刺された！");
 			}
 
 			for (const c of chests) {
-				if (!c.found && c.group.position.distanceTo(pos) < FIND_RADIUS) collect(c);
+				if (!c.found && c.group.position.distanceTo(pos) < FIND_RADIUS)
+					collect(c);
 			}
 			if (oxygen <= 0 && phase === "playing") {
 				oxygen = 0;
 				endGame("oxygen");
 			}
-			sub.group.rotation.set(-vy * 0.04, yaw, -inp.turn * 0.18 * Math.min(1, Math.abs(speed) / 8 + 0.3));
+			sub.group.rotation.set(
+				-vy * 0.04,
+				yaw,
+				-inp.turn * 0.18 * Math.min(1, Math.abs(speed) / 8 + 0.3),
+			);
 		} else {
 			// タイトル・終了画面では、その場でふわふわ漂う
 			speed *= 0.95;
@@ -405,7 +445,10 @@ export function mount({ root, isTouch }: GameContext) {
 		}
 
 		updateJellies(jellies, t);
-		document.documentElement.classList.toggle("sk-playing", phase === "playing");
+		document.documentElement.classList.toggle(
+			"sk-playing",
+			phase === "playing",
+		);
 
 		const bob = Math.sin(t * 1.3) * 0.15;
 		sub.group.position.set(pos.x, pos.y + bob, pos.z);
@@ -418,7 +461,9 @@ export function mount({ root, isTouch }: GameContext) {
 		while (bubbleAcc > 1) {
 			bubbleAcc -= 1;
 			const i = bubbleCursor++ % BUBBLES;
-			const back = new THREE.Vector3(0, 0, -2.6).applyEuler(sub.group.rotation).add(sub.group.position);
+			const back = new THREE.Vector3(0, 0, -2.6)
+				.applyEuler(sub.group.rotation)
+				.add(sub.group.position);
 			bubblePos[i * 3] = back.x + (Math.random() - 0.5) * 0.4;
 			bubblePos[i * 3 + 1] = back.y + (Math.random() - 0.5) * 0.4;
 			bubblePos[i * 3 + 2] = back.z + (Math.random() - 0.5) * 0.4;
@@ -440,10 +485,14 @@ export function mount({ root, isTouch }: GameContext) {
 				c.lid.rotation.x = -THREE.MathUtils.smoothstep(c.openT, 0, 1) * 1.9;
 			}
 			const glowMat = c.glow.material as THREE.SpriteMaterial;
-			glowMat.opacity = c.found ? 0.6 + Math.sin(t * 4) * 0.15 : 0.45 + Math.sin(t * 2 + i) * 0.12;
+			glowMat.opacity = c.found
+				? 0.6 + Math.sin(t * 4) * 0.15
+				: 0.45 + Math.sin(t * 2 + i) * 0.12;
 			c.pingT = Math.max(0, c.pingT - dt);
 			const bm = beacons[i].material as THREE.SpriteMaterial;
-			bm.opacity = c.found ? 0 : Math.min(1, c.pingT) * (0.65 + Math.sin(t * 10) * 0.25);
+			bm.opacity = c.found
+				? 0
+				: Math.min(1, c.pingT) * (0.65 + Math.sin(t * 10) * 0.25);
 		});
 
 		// ソナーの波紋
@@ -451,7 +500,10 @@ export function mount({ root, isTouch }: GameContext) {
 			ringT += dt;
 			const k = ringT / 1.6;
 			ring.scale.setScalar(2 + k * 90);
-			(ring.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.7 * (1 - k));
+			(ring.material as THREE.MeshBasicMaterial).opacity = Math.max(
+				0,
+				0.7 * (1 - k),
+			);
 			if (k >= 1) ringT = -1;
 		}
 
@@ -462,7 +514,12 @@ export function mount({ root, isTouch }: GameContext) {
 			const dz = pingTarget.group.position.z - pos.z;
 			let rel = Math.atan2(dx, dz) - yaw;
 			rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-			hud.showCompass(-rel, Math.hypot(dx, dz), pingTarget.group.position.y - pos.y, compassT);
+			hud.showCompass(
+				-rel,
+				Math.hypot(dx, dz),
+				pingTarget.group.position.y - pos.y,
+				compassT,
+			);
 		} else {
 			hud.showCompass(0, 0, 0, 0);
 		}
@@ -475,7 +532,8 @@ export function mount({ root, isTouch }: GameContext) {
 		snow.update(dt, pos);
 
 		// カメラ：艇の斜め後ろから追う。タイトル中はゆっくり回り込む
-		const camYaw = phase === "title" ? yaw + Math.sin(t * 0.15) * 0.9 + 0.5 : yaw;
+		const camYaw =
+			phase === "title" ? yaw + Math.sin(t * 0.15) * 0.9 + 0.5 : yaw;
 		const desired = new THREE.Vector3(
 			pos.x - Math.sin(camYaw) * 13,
 			pos.y + 7,
@@ -484,7 +542,11 @@ export function mount({ root, isTouch }: GameContext) {
 		desired.y = Math.max(desired.y, terrainHeight(desired.x, desired.z) + 1.2);
 		const follow = 1 - Math.exp(-dt * 4);
 		camPos.lerp(desired, camPos.lengthSq() === 0 ? 1 : follow);
-		const look = new THREE.Vector3(pos.x + Math.sin(yaw) * 12, pos.y - 2, pos.z + Math.cos(yaw) * 12);
+		const look = new THREE.Vector3(
+			pos.x + Math.sin(yaw) * 12,
+			pos.y - 2,
+			pos.z + Math.cos(yaw) * 12,
+		);
 		camLook.lerp(look, camLook.lengthSq() === 0 ? 1 : follow);
 		camera.position.copy(camPos);
 		camera.lookAt(camLook);
@@ -539,7 +601,15 @@ export function mount({ root, isTouch }: GameContext) {
 	if (import.meta.env.DEV) {
 		Object.assign(window, {
 			__shinkai: {
-				info: () => ({ phase, found, oxygen, hull, elapsed, pos: pos.toArray(), yaw }),
+				info: () => ({
+					phase,
+					found,
+					oxygen,
+					hull,
+					elapsed,
+					pos: pos.toArray(),
+					yaw,
+				}),
 				chests: () => chests.map((c) => c.group.position.toArray()),
 				spots: () => spots.map((s) => s.kind),
 				pillars: () => pillars,
@@ -568,7 +638,11 @@ export function mount({ root, isTouch }: GameContext) {
 		scene.traverse((obj) => {
 			const mesh = obj as THREE.Mesh;
 			mesh.geometry?.dispose();
-			const mats = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
+			const mats = Array.isArray(mesh.material)
+				? mesh.material
+				: mesh.material
+					? [mesh.material]
+					: [];
 			for (const m of mats) m.dispose();
 		});
 		glowTex.dispose();

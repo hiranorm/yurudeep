@@ -47,7 +47,14 @@ function radialTexture(inner: string, outer: string) {
 	const canvas = document.createElement("canvas");
 	canvas.width = canvas.height = size;
 	const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
-	const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+	const grad = ctx.createRadialGradient(
+		size / 2,
+		size / 2,
+		0,
+		size / 2,
+		size / 2,
+		size / 2,
+	);
 	grad.addColorStop(0, inner);
 	grad.addColorStop(1, outer);
 	ctx.fillStyle = grad;
@@ -57,7 +64,8 @@ function radialTexture(inner: string, outer: string) {
 	return tex;
 }
 
-export const glowTexture = () => radialTexture("rgba(255,255,255,1)", "rgba(255,255,255,0)");
+export const glowTexture = () =>
+	radialTexture("rgba(255,255,255,1)", "rgba(255,255,255,0)");
 
 function buildTerrain() {
 	const geo = new THREE.PlaneGeometry(TERRAIN_SIZE, TERRAIN_SIZE, 180, 180);
@@ -101,14 +109,20 @@ function buildRocks(rand: () => number) {
 	const p = base.attributes.position as THREE.BufferAttribute;
 	for (let i = 0; i < p.count; i++) {
 		const v = new THREE.Vector3().fromBufferAttribute(p, i);
-		v.multiplyScalar(0.75 + 0.5 * Math.abs(Math.sin(v.x * 3.1 + v.y * 5.7 + v.z * 2.3)));
+		v.multiplyScalar(
+			0.75 + 0.5 * Math.abs(Math.sin(v.x * 3.1 + v.y * 5.7 + v.z * 2.3)),
+		);
 		p.setXYZ(i, v.x, v.y, v.z);
 	}
 	base.computeVertexNormals();
 	const count = 140;
 	const mesh = new THREE.InstancedMesh(
 		base,
-		new THREE.MeshStandardMaterial({ color: "#3d4447", roughness: 1, flatShading: true }),
+		new THREE.MeshStandardMaterial({
+			color: "#3d4447",
+			roughness: 1,
+			flatShading: true,
+		}),
 		count,
 	);
 	const m = new THREE.Matrix4();
@@ -133,7 +147,10 @@ function buildKelp(rand: () => number, time: { value: number }) {
 	const height = 7;
 	const geo = new THREE.CylinderGeometry(0.08, 0.28, height, 5, 8);
 	geo.translate(0, height / 2, 0);
-	const mat = new THREE.MeshStandardMaterial({ color: "#3d8a4c", roughness: 0.8 });
+	const mat = new THREE.MeshStandardMaterial({
+		color: "#3d8a4c",
+		roughness: 0.8,
+	});
 	mat.onBeforeCompile = (shader) => {
 		shader.uniforms.uTime = time;
 		shader.vertexShader = shader.vertexShader
@@ -164,7 +181,9 @@ function buildKelp(rand: () => number, time: { value: number }) {
 			const z = cz + (rand() - 0.5) * 10;
 			if (!isInside(x, z, 10) || Math.hypot(x, z) < 18) continue; // スタート地点は視界を空けておく
 			t.set(x, terrainHeight(x, z) - 0.2, z);
-			q.setFromEuler(new THREE.Euler((rand() - 0.5) * 0.3, rand() * 6, (rand() - 0.5) * 0.3));
+			q.setFromEuler(
+				new THREE.Euler((rand() - 0.5) * 0.3, rand() * 6, (rand() - 0.5) * 0.3),
+			);
 			const sc = 0.6 + rand() * 0.6;
 			s.set(sc, sc * (0.7 + rand() * 0.8), sc);
 			m.compose(t, q, s);
@@ -180,7 +199,9 @@ function buildGlowers(rand: () => number) {
 	const geo = new THREE.SphereGeometry(0.18, 8, 6);
 	const mat = new THREE.MeshBasicMaterial({ color: "#ffffff" });
 	const mesh = new THREE.InstancedMesh(geo, mat, count);
-	const palette = ["#5ff2ff", "#7dffb2", "#ff7de0", "#a98bff"].map((c) => new THREE.Color(c));
+	const palette = ["#5ff2ff", "#7dffb2", "#ff7de0", "#a98bff"].map(
+		(c) => new THREE.Color(c),
+	);
 	const m = new THREE.Matrix4();
 	for (let i = 0; i < count; i++) {
 		const x = (rand() - 0.5) * 2 * WORLD_RADIUS;
@@ -203,7 +224,8 @@ export class MarineSnow {
 	constructor(rand: () => number, sprite: THREE.Texture) {
 		const count = 1800;
 		this.positions = new Float32Array(count * 3);
-		for (let i = 0; i < count * 3; i++) this.positions[i] = (rand() - 0.5) * this.box;
+		for (let i = 0; i < count * 3; i++)
+			this.positions[i] = (rand() - 0.5) * this.box;
 		const geo = new THREE.BufferGeometry();
 		geo.setAttribute("position", new THREE.BufferAttribute(this.positions, 3));
 		const mat = new THREE.PointsMaterial({
@@ -231,7 +253,9 @@ export class MarineSnow {
 				p[i + k] = v;
 			}
 		}
-		(this.points.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+		(
+			this.points.geometry.attributes.position as THREE.BufferAttribute
+		).needsUpdate = true;
 	}
 }
 
@@ -247,7 +271,10 @@ export type Chest = {
 
 function buildChest(glowTex: THREE.Texture): Chest {
 	const group = new THREE.Group();
-	const wood = new THREE.MeshStandardMaterial({ color: "#6b3f1f", roughness: 0.8 });
+	const wood = new THREE.MeshStandardMaterial({
+		color: "#6b3f1f",
+		roughness: 0.8,
+	});
 	const gold = new THREE.MeshStandardMaterial({
 		color: "#f2c14e",
 		metalness: 0.9,
@@ -281,7 +308,12 @@ function buildChest(glowTex: THREE.Texture): Chest {
 	// 中の金貨（ふたが開くと見える）
 	const coins = new THREE.Mesh(
 		new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
-		new THREE.MeshStandardMaterial({ color: "#ffd75e", emissive: "#a06b00", metalness: 0.7, roughness: 0.35 }),
+		new THREE.MeshStandardMaterial({
+			color: "#ffd75e",
+			emissive: "#a06b00",
+			metalness: 0.7,
+			roughness: 0.35,
+		}),
 	);
 	coins.scale.set(1.05, 0.35, 0.68);
 	coins.position.y = 1.25;
@@ -303,7 +335,12 @@ function buildChest(glowTex: THREE.Texture): Chest {
 	return { group, lid, glow, found: false, openT: 0, pingT: 0 };
 }
 
-export type ChestSpot = { x: number; z: number; y: number; kind: "pillar" | "trench" | "floor" };
+export type ChestSpot = {
+	x: number;
+	z: number;
+	y: number;
+	kind: "pillar" | "trench" | "floor";
+};
 
 /**
  * 宝箱の置き場所を決める。上下に動かないと取れないよう、
@@ -316,18 +353,21 @@ export function chooseChestSpots(
 ) {
 	const spots: ChestSpot[] = [];
 	const farFromSpots = (x: number, z: number, d: number) =>
-		Math.hypot(x, z) > 45 && spots.every((s) => Math.hypot(s.x - x, s.z - z) >= d);
+		Math.hypot(x, z) > 45 &&
+		spots.every((s) => Math.hypot(s.x - x, s.z - z) >= d);
 
 	for (const p of [...pillars].sort((a, b) => b.top - a.top)) {
 		if (spots.length >= 2) break;
-		if (farFromSpots(p.x, p.z, 60)) spots.push({ x: p.x, z: p.z, y: p.top, kind: "pillar" });
+		if (farFromSpots(p.x, p.z, 60))
+			spots.push({ x: p.x, z: p.z, y: p.top, kind: "pillar" });
 	}
 
 	let deepest: ChestSpot | null = null;
 	for (let i = 0; i < 80; i++) {
 		const z = -60 + rand() * 160;
 		const x = 100 - z;
-		if (Math.hypot(x, z) > WORLD_RADIUS - 35 || !farFromSpots(x, z, 50)) continue;
+		if (Math.hypot(x, z) > WORLD_RADIUS - 35 || !farFromSpots(x, z, 50))
+			continue;
 		const y = terrainHeight(x, z);
 		if (!deepest || y < deepest.y) deepest = { x, z, y, kind: "trench" };
 	}
@@ -346,13 +386,21 @@ export function chooseChestSpots(
 	return spots;
 }
 
-export function placeChests(rand: () => number, spots: ChestSpot[], glowTex: THREE.Texture) {
+export function placeChests(
+	rand: () => number,
+	spots: ChestSpot[],
+	glowTex: THREE.Texture,
+) {
 	return spots.map((spot) => {
 		const chest = buildChest(glowTex);
 		const onPillar = spot.kind === "pillar";
 		chest.group.position.set(spot.x, spot.y - (onPillar ? 0.05 : 0.25), spot.z);
 		const tilt = onPillar ? 0 : 0.25;
-		chest.group.rotation.set((rand() - 0.5) * tilt, rand() * Math.PI * 2, (rand() - 0.5) * tilt);
+		chest.group.rotation.set(
+			(rand() - 0.5) * tilt,
+			rand() * Math.PI * 2,
+			(rand() - 0.5) * tilt,
+		);
 		return chest;
 	});
 }
