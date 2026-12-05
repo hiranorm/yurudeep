@@ -27,6 +27,28 @@ export const kaggleTier = "Competitions Expert";
 
 export const kaggleCompetitions: KaggleCompetition[] = [
 	{
+		slug: "gemma-4-developer-agent",
+		title: "Google - The Gemma 4 Developer Agent Competition",
+		summary:
+			"Gemma 4 を使って、自律的に開発を進めるコーディングエージェントを作るコンペ。",
+		medal: "silver",
+		entry: "solo",
+		rank: 127,
+		teams: 7142,
+		deadline: "2026-12-02",
+	},
+	{
+		slug: "arc-prize-2026-arc-agi-2",
+		title: "ARC Prize 2026 - ARC-AGI-2",
+		summary:
+			"見たことのないパズルを少数の例から解く ARC-AGI-2 で、新しい推論ができるAIを作るコンペ。",
+		medal: "silver",
+		entry: "solo",
+		rank: 93,
+		teams: 3543,
+		deadline: "2026-11-02",
+	},
+	{
 		slug: "ai-agent-security-multi-step-tool-attacks",
 		title: "AI Agent Security - Multi-Step Tool Attacks",
 		summary:
