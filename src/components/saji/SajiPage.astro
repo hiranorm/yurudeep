@@ -1,0 +1,114 @@
+---
+import { type CollectionEntry, render } from "astro:content";
+import Markdown from "@components/misc/Markdown.astro";
+
+interface Props {
+	entry: CollectionEntry<"saji">;
+	lang: string;
+}
+
+const { entry, lang } = Astro.props;
+const { Content } = await render(entry);
+
+// 日本語ページは日本のストアへ直接。英語ページは地域を指定せず、閲覧者の国のストアに任せる
+const APP_STORE_URL =
+	lang === "en"
+		? "https://apps.apple.com/app/id6841411692"
+		: "https://apps.apple.com/jp/app/id6841411692";
+
+const isEn = lang === "en";
+
+const ctaLabel = isEn ? "Download on the App Store →" : "App Store で入手 →";
+const androidNote = isEn
+	? "Android: in closed testing on Google Play (public release coming soon)"
+	: "Android 版は Google Play でクローズドテスト中です（近日公開）";
+
+const shots = isEn
+	? [
+			{
+				src: "/blogimg/saji/keyboard.webp",
+				alt: "saji keyboard — your saji lined up as buttons, ready to insert with one tap",
+			},
+			{
+				src: "/blogimg/saji/builder.webp",
+				alt: "saji builder — pick depth, format, audience and tone, and they combine into one instruction",
+			},
+			{
+				src: "/blogimg/saji/import.webp",
+				alt: "Adding a builder set — paste your AI's answer to import a set of choices",
+			},
+			{
+				src: "/blogimg/saji/kobo.webp",
+				alt: "saji workshop — the list of saji, in the order they appear on the keyboard",
+			},
+		]
+	: [
+			{
+				src: "/blogimg/saji/keyboard.webp",
+				alt: "saji キーボード — 登録した saji がボタンで並び、1 タップで本文に差し込める",
+			},
+			{
+				src: "/blogimg/saji/builder.webp",
+				alt: "saji 組み立て画面 — 深さ・形式・読み手・口調を選ぶと、ひとつの指示文にまとまる",
+			},
+			{
+				src: "/blogimg/saji/import.webp",
+				alt: "組み立て型の追加 — AI の答えを貼り付けて、選択肢のセットを取り込む",
+			},
+			{
+				src: "/blogimg/saji/kobo.webp",
+				alt: "saji 工房 — 並び順のままキーボードに並ぶ saji の一覧",
+			},
+		];
+
+const languages: { code: string; label: string; href: string }[] = [
+	{ code: "ja", label: "日本語", href: "/saji/" },
+	{ code: "en", label: "English", href: "/saji/en/" },
+];
+---
+
+<div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative min-h-32">
+  <div class="card-base z-10 px-9 py-6 relative w-full">
+    <Markdown class="mt-2">
+      <Content />
+    </Markdown>
+
+    <!-- ストア CTA -->
+    <div class="saji-cta mt-8 text-center">
+      <a
+        href={APP_STORE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-2 px-7 py-3 rounded-xl font-bold border border-current/15 hover:border-[oklch(0.55_0.12_250)] hover:bg-[oklch(0.55_0.1_250_/0.10)] transition-all"
+      >
+        {ctaLabel}
+      </a>
+      <p class="mt-3 text-xs opacity-60">{androidNote}</p>
+    </div>
+
+    <!-- スクリーンショット -->
+    <div class="saji-shots mt-10 grid grid-cols-2 sm:grid-cols-4 gap-3">
+      {shots.map((s) => (
+        <img
+          src={s.src}
+          alt={s.alt}
+          loading="lazy"
+          class="w-full rounded-xl border border-current/10 bg-current/5"
+        />
+      ))}
+    </div>
+
+    <nav class="saji-langs mt-10 pt-4 border-t border-current/10 text-xs opacity-60 flex flex-wrap gap-x-3 gap-y-1 justify-center">
+      {languages.map((l, i) => (
+        <>
+          {i > 0 && <span class="opacity-40">|</span>}
+          {l.code === lang ? (
+            <span class="font-bold opacity-90">{l.label}</span>
+          ) : (
+            <a href={l.href} class="hover:opacity-100 hover:underline transition-opacity">{l.label}</a>
+          )}
+        </>
+      ))}
+    </nav>
+  </div>
+</div>

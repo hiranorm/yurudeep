@@ -13,6 +13,8 @@ const { Content } = await render(entry);
 const PLAY_STORE_URL =
 	"https://play.google.com/store/apps/details?id=com.hiranorm.tanzaku";
 
+const APP_STORE_URL = "https://apps.apple.com/jp/app/id6829031506";
+
 const shots = [
 	{
 		src: "/blogimg/tanzaku/home.webp",
@@ -49,8 +51,16 @@ const shots = [
       </video>
     </div>
 
-    <!-- Play Store CTA -->
-    <div class="tanzaku-cta mt-8 text-center">
+    <!-- ストア CTA -->
+    <div class="tanzaku-cta mt-8 flex flex-wrap justify-center gap-3">
+      <a
+        href={APP_STORE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-2 px-7 py-3 rounded-xl font-bold border border-current/15 hover:border-[oklch(0.6_0.12_145)] hover:bg-[oklch(0.5_0.08_145_/0.10)] transition-all"
+      >
+        App Store で入手 →
+      </a>
       <a
         href={PLAY_STORE_URL}
         target="_blank"

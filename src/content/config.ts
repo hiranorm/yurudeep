@@ -58,6 +58,12 @@ const sekimoriCollection = defineCollection({
 		description: z.string().optional().default(""),
 	}),
 });
+const sajiCollection = defineCollection({
+	schema: z.object({
+		title: z.string(),
+		description: z.string().optional().default(""),
+	}),
+});
 const dojoCollection = defineCollection({
 	schema: z.object({
 		title: z.string(),
@@ -85,5 +91,6 @@ export const collections = {
 	tanzaku: tanzakuCollection,
 	chigusa: chigusaCollection,
 	sekimori: sekimoriCollection,
+	saji: sajiCollection,
 	dojo: dojoCollection,
 };

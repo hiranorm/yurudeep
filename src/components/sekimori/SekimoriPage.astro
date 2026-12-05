@@ -13,8 +13,16 @@ const { Content } = await render(entry);
 const PLAY_STORE_URL =
 	"https://play.google.com/store/apps/details?id=com.hiranorm.sekimori";
 
+// 日本語ページは日本のストアへ直接。英語ページは地域を指定せず、閲覧者の国のストアに任せる
+const APP_STORE_URL =
+	lang === "en"
+		? "https://apps.apple.com/app/id6841075879"
+		: "https://apps.apple.com/jp/app/id6841075879";
+
 const ctaLabel =
 	lang === "en" ? "Get it on Google Play →" : "Google Play で入手 →";
+const appStoreLabel =
+	lang === "en" ? "Download on the App Store →" : "App Store で入手 →";
 
 const shots =
 	lang === "en"
@@ -67,8 +75,16 @@ const languages: { code: string; label: string; href: string }[] = [
       <Content />
     </Markdown>
 
-    <!-- Play Store CTA -->
-    <div class="sekimori-cta mt-8 text-center">
+    <!-- ストア CTA -->
+    <div class="sekimori-cta mt-8 flex flex-wrap justify-center gap-3">
+      <a
+        href={APP_STORE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-2 px-7 py-3 rounded-xl font-bold border border-current/15 hover:border-[oklch(0.65_0.09_75)] hover:bg-[oklch(0.6_0.08_75_/0.12)] transition-all"
+      >
+        {appStoreLabel}
+      </a>
       <a
         href={PLAY_STORE_URL}
         target="_blank"

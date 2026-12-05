@@ -24,7 +24,7 @@ export const mobileApps: App[] = [
 		icon: "/blogimg/apps/tanzaku.webp",
 		tagline: "日本語を、縦に読もう。",
 		description:
-			"青空文庫・なろう・カクヨム等を縦書きで読めるAndroidブラウザアプリ。横書きサイトを本のような縦組みに自動変換する。",
+			"青空文庫・なろう・カクヨム等を縦書きで読めるブラウザアプリ（iOS / Android）。横書きサイトを本のような縦組みに自動変換する。",
 	},
 	{
 		name: "chigusa",
@@ -40,7 +40,15 @@ export const mobileApps: App[] = [
 		icon: "/blogimg/apps/sekimori.webp",
 		tagline: "「必要なこと」より先に、本当にやりたいことを通す。",
 		description:
-			"朝いちばんに必ず通る動線=目覚ましを、やりたいことの第一関門にするAndroidアプリ。止めた瞬間にカウントが始まり、時間ぶん向き合ってはじめて手形が押せる。",
+			"朝いちばんに必ず通る動線=目覚ましを、やりたいことの第一関門にするアラームアプリ（iOS / Android）。止めた瞬間にカウントが始まり、時間ぶん向き合ってはじめて手形が押せる。",
+	},
+	{
+		name: "saji",
+		href: "/saji/",
+		icon: "/blogimg/apps/saji.webp",
+		tagline: "AIへの願望に、ひと匙添える。",
+		description:
+			"AIへの「こう答えてほしい」を選んで組み立て、どのアプリでもキーボードから1タップで差し込めるキーボードアプリ（iOS / Android はクローズドテスト中）。何も送らない。",
 	},
 ];
 
@@ -85,7 +93,7 @@ export const skills: App[] = [
 ];
 
 export const appSections: AppSection[] = [
-	{ title: "スマホアプリ", note: "Android", apps: mobileApps },
+	{ title: "スマホアプリ", note: "iOS / Android", apps: mobileApps },
 	{ title: "Webアプリ", note: "ブラウザで動く", apps: webApps },
 	{ title: "スキル", note: "AIエージェント向け", apps: skills },
 ];

@@ -1,6 +1,6 @@
 ---
 title: sekimori — What you actually want to do, before what you have to do.
-description: An Android alarm app that turns the one route you always take in the morning into the first Gate for your real work. The count starts the moment you stop it, and you can only stamp your pass once you have put in the time.
+description: An alarm app that turns the one route you always take in the morning into the first Gate for your real work. The count starts the moment you stop it, and you can only stamp your pass once you have put in the time.
 ---
 
 # sekimori
@@ -13,7 +13,7 @@ There are roughly two ways of never getting there. Either you **clear the necess
 
 So sekimori does not ask which kind you are. It fixes **the ordering**.
 
-Available on Android (Google Play).
+Available on iOS (App Store) and Android (Google Play).
 
 ## Why an alarm — a gate only works on a road you always take
 
@@ -59,7 +59,7 @@ So at night, and only at night, **not pressing is itself treated as proof of pas
 - Pre-bell — rings once, five minutes before the main bell. Stopping it does not start the count
 - Rescue alarm — rings again if you have not stamped after ten minutes (Morning Gate only)
 - Auto-stop — stops itself after a minute with no input, and the night counts as passed (Night Gate only)
-- Flashlight while ringing, and an optional winding slide to stop
+- An optional winding slide to stop, and a flashlight while ringing (Android only)
 - A monthly pass rate, shown separately for each Gate
 - English / 日本語
 
@@ -75,6 +75,7 @@ Everything you enter (times, task names, passes) stays on your device. There is 
 
 ## Requirements
 
-Android only (an iOS version is under consideration). On first launch it walks you through granting notifications, exact alarms, and exclusion from battery optimization. On OEM devices such as Xiaomi and Oppo, **be sure to exclude sekimori from battery optimization** — if the system kills it, it will not ring.
+- **iOS** — iPhone with iOS 26 or later (iPad is not supported). It rings the same way as the built-in iPhone alarm, so it rings in silent mode too. If you stop it on the lock screen, the count starts once you open sekimori. To keep the count going while the screen is locked, set a passcode on your iPhone (without one, or if you unlock right after locking, you start over)
+- **Android** — on first launch it walks you through granting notifications, exact alarms, and exclusion from battery optimization. On OEM devices such as Xiaomi and Oppo, **be sure to exclude sekimori from battery optimization** — if the system kills it, it will not ring
 
 Bug reports and requests: hiranorm.support@gmail.com
