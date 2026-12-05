@@ -49,7 +49,7 @@ Ignore a nudge and nothing happens. The moment an app makes you feel you *have t
 ## Ads and Premium
 
 chigusa is free. A small banner sits at the top of the Plant and Dig screens.
-Watch a rewarded video and ads disappear until 5 AM the next morning. Premium (¥150/month) removes them entirely.
+Watch a rewarded video and ads disappear until 5 AM the next morning. Premium (¥100/month) removes them entirely.
 
 There are no ads inside the writing flow itself, and no interstitials anywhere.
 
