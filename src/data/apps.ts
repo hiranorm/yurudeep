@@ -48,7 +48,7 @@ export const mobileApps: App[] = [
 		icon: "/blogimg/apps/saji.webp",
 		tagline: "AIへの願望に、ひと匙添える。",
 		description:
-			"AIへの「こう答えてほしい」を選んで組み立て、どのアプリでもキーボードから1タップで差し込めるキーボードアプリ（iOS / Android はクローズドテスト中）。何も送らない。",
+			"AIへの「こう答えてほしい」を選んで組み立て、どのアプリでもキーボードから1タップで差し込めるキーボードアプリ（iOS 配信中、Android はクローズドテスト中）。何も送らない。",
 	},
 ];
 

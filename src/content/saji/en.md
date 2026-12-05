@@ -45,7 +45,7 @@ When nothing is selected, Wrap behaves differently by platform. On iOS it insert
 
 - Display settings: columns, button height, text size, dark mode
 - Bulk edit: export everything as JSON for a backup, or have your AI revise it and replace the whole list
-- English / Japanese, following your device language (the saji you create stay as you wrote them)
+- English / Japanese: the Android version follows your device language (the saji you create stay as you wrote them). The iOS version's screens are currently in Japanese only
 
 ## Nothing is sent
 
@@ -73,7 +73,7 @@ Your saji and settings are stored only on your device. See the [privacy policy](
 
 ## Requirements
 
-- **iOS** — iPhone with iOS 16.4 or later (iPad is not supported)
-- **Android** — in closed testing on Google Play. Public release coming soon
+- **iOS** — iPhone with iOS 16.4 or later (iPad is not supported). The screens are currently in Japanese only
+- **Android** — in closed testing on Google Play
 
 For bugs and requests, email hiranorm.support@gmail.com.
