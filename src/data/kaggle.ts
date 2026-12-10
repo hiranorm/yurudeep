@@ -47,6 +47,7 @@ export const kaggleCompetitions: KaggleCompetition[] = [
 		rank: 93,
 		teams: 3543,
 		deadline: "2026-11-02",
+		retroSlug: "deeplearning/2026/20261210",
 	},
 	{
 		slug: "ai-agent-security-multi-step-tool-attacks",
