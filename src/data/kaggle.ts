@@ -1,6 +1,7 @@
 // Kaggleページに載せるコンペ実績（メダルを取ったものだけ）。
 // 順位・チーム数は https://www.kaggle.com/hiranorm/competitions の表示に合わせる。
 // 振り返り記事があれば retroSlug に記事のslug（posts/ 以下のパス、拡張子なし）を入れる。
+// メダルなしのコンペは、振り返り記事を書いたものだけ kaggleRetrosWithoutMedal に入れる（ページ下部に出る）。
 
 export type Medal = "gold" | "silver" | "bronze";
 
@@ -19,6 +20,14 @@ export type KaggleCompetition = {
 	/** コンペの締切日（YYYY-MM-DD） */
 	deadline: string;
 	retroSlug?: string;
+};
+
+/** メダルなしで、振り返り記事を書いたコンペ */
+export type KaggleRetroWithoutMedal = Omit<
+	KaggleCompetition,
+	"medal" | "retroSlug"
+> & {
+	retroSlug: string;
 };
 
 export const kaggleProfileUrl = "https://www.kaggle.com/hiranorm";
@@ -148,5 +157,30 @@ export const kaggleCompetitions: KaggleCompetition[] = [
 		teams: 1309,
 		deadline: "2025-05-27",
 		retroSlug: "deeplearning/2025/20250603",
+	},
+];
+
+export const kaggleRetrosWithoutMedal: KaggleRetroWithoutMedal[] = [
+	{
+		slug: "arc-prize-2026-arc-agi-3",
+		title: "ARC Prize 2026 - ARC-AGI-3",
+		summary:
+			"説明書のない小さなゲームを、AIが手を打ちながらルールとゴールを見つけて解くコンペ。",
+		entry: "solo",
+		rank: 1915,
+		teams: 4923,
+		deadline: "2026-11-02",
+		retroSlug: "deeplearning/2026/20261206",
+	},
+	{
+		slug: "biohub-cell-tracking-during-development",
+		title: "Biohub - Cell Tracking During Development",
+		summary:
+			"ゼブラフィッシュの胚を3D顕微鏡で撮った動画から、細胞を追跡するコンペ。",
+		entry: "solo",
+		rank: 438,
+		teams: 4020,
+		deadline: "2026-09-29",
+		retroSlug: "deeplearning/2026/20261001",
 	},
 ];
