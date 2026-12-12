@@ -37,7 +37,7 @@
 # deeplearning -> aicoding (VuePress旧URL → 新パス)
 /blogs/deeplearning/2024/20241129.html  /posts/aicoding/2024/20241129/  301
 /blogs/deeplearning/2025/20251130.html  /posts/aicoding/2025/20251130/  301
-/blogs/deeplearning/2026/20260413.html  /posts/aicoding/2026/20260413/  301
+/blogs/deeplearning/2026/20260413.html  /posts/security/2026/20260413/  301
 
 # deeplearning -> devenv (VuePress旧URL → 新パス)
 /blogs/deeplearning/2024/20240714.html  /posts/devenv/2024/20240714/  301
@@ -97,7 +97,7 @@
 # deeplearning -> aicoding
 /posts/deeplearning/2024/20241129/  /posts/aicoding/2024/20241129/  301
 /posts/deeplearning/2025/20251130/  /posts/aicoding/2025/20251130/  301
-/posts/deeplearning/2026/20260413/  /posts/aicoding/2026/20260413/  301
+/posts/deeplearning/2026/20260413/  /posts/security/2026/20260413/  301
 /posts/deeplearning/2026/20260415/  /posts/aicoding/2026/20260415/  301
 
 # deeplearning -> devenv
@@ -172,3 +172,4 @@
 /posts/aicoding/2026/20260724/  /posts/security/2026/20260724/  301
 /posts/deeplearning/2026/20260904/  /posts/security/2026/20260904/  301
 /posts/essay/2026/20260426/  /posts/security/2026/20260426/  301
+/posts/aicoding/2026/20260413/  /posts/security/2026/20260413/  301
