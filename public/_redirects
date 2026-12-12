@@ -163,3 +163,12 @@
 # OAuth verification の「homepage と privacy policy は別 URL」要件のため、
 # /apps/<app>/ をアプリ homepage、/policies/<app>/ を PP として使い分ける。
 /apps/*  https://policies.hira-euclid-norm-root2.workers.dev/apps/:splat  200
+
+# ===================================================
+# security カテゴリ新設に伴う移動（2026-12-12）
+# ===================================================
+/posts/web/2026/20260920/  /posts/security/2026/20260920/  301
+/posts/aicoding/2026/20260812/  /posts/security/2026/20260812/  301
+/posts/aicoding/2026/20260724/  /posts/security/2026/20260724/  301
+/posts/deeplearning/2026/20260904/  /posts/security/2026/20260904/  301
+/posts/essay/2026/20260426/  /posts/security/2026/20260426/  301

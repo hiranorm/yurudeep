@@ -68,7 +68,7 @@ export const kaggleCompetitions: KaggleCompetition[] = [
 		rank: 111,
 		teams: 4186,
 		deadline: "2026-09-01",
-		retroSlug: "deeplearning/2026/20260904",
+		retroSlug: "security/2026/20260904",
 	},
 	{
 		slug: "rogii-wellbore-geology-prediction",
