@@ -433,7 +433,7 @@ export function createRenderer(k: KAPLAYCtx) {
 				k,
 				state.isTouch
 					? "L-TAP: JUMP  R-TAP: FLIP  SWIPE: LANE"
-					: "SPACE: JUMP  D: FLIP  W/S: LANE",
+					: "SPACE: JUMP  D/F: FLIP  W/S: LANE",
 				VIEW_W / 2,
 				114,
 				{

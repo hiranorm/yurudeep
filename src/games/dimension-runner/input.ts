@@ -12,12 +12,13 @@ export type Action =
 	| "toggleMute";
 
 const KEYMAP: Record<string, Action> = {
-	// 左手で W/S（レーン）・D（反転）・Space（ジャンプ）を押せる配置。D は Dimension の D
+	// 左手で W/S（レーン）・D か F（反転）・Space（ジャンプ）を押せる配置。D は Dimension、F は Flip
 	Space: "jump",
 	KeyZ: "jump",
 	KeyK: "jump",
 	Enter: "jump",
 	KeyD: "flip",
+	KeyF: "flip",
 	KeyX: "flip",
 	KeyJ: "flip",
 	ArrowUp: "up",

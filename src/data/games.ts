@@ -43,7 +43,7 @@ const allGames: Game[] = [
 		controls: {
 			pc: [
 				{ input: "Space", action: "ジャンプ（空中でもう1回跳べる）" },
-				{ input: "D", action: "重力反転（空中でも1回できる）" },
+				{ input: "D / F", action: "重力反転（空中でも1回できる）" },
 				{ input: "W S / ↑ ↓", action: "レーン移動" },
 				{ input: "1", action: "（試作）操作方式 A/B の切り替え" },
 				{ input: "2", action: "（試作）しんかいの水圧ゲージ ON/OFF" },
