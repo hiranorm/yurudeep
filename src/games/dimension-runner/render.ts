@@ -176,17 +176,34 @@ export function createRenderer(k: KAPLAYCtx) {
 				break;
 			}
 			case "wall": {
+				// 壁はそのレーンの床の帯から天井の帯までを貫いて立てる。
+				// 帯にかかっていないと、どのレーンの壁なのかが見分けられない
 				// 自機より手前のレーンの壁は半透明にして、奥にいる自機を見失わないようにする
 				const opacity = o.lane > state.player.lane ? 0.45 : 1;
-				const top = b.ceilBottom;
-				const h = b.floorTop - top;
+				const top = b.ceilTop;
+				const h = b.floorBottom - top;
+				const edge = col(PAL.wallEdge, shade);
 				rect(x0, top, w, h, col(PAL.wall, shade), opacity);
-				rect(x0, top, 1, h, col(PAL.wallEdge, shade), opacity);
-				rect(x0 + w - 1, top, 1, h, col(PAL.wallEdge, shade), opacity);
+				rect(x0, top, 1, h, edge, opacity);
+				rect(x0 + w - 1, top, 1, h, edge, opacity);
+				// 床と天井に刺さっているところに線を引いて、レーンに立っていることを示す
+				rect(x0, b.floorTop, w, 1, edge, opacity);
+				rect(x0, b.ceilBottom - 1, w, 1, edge, opacity);
 				break;
 			}
 			case "air": {
 				const h = Math.round(14 * s);
+				// どのレーンに浮いているかがわかるように、そのレーンの床と天井に影を落とす
+				const shadowH = Math.max(2, Math.round(3 * s));
+				rect(x0 + 2, b.floorTop + 1, w - 4, shadowH, col(PAL.bg), 0.45);
+				rect(
+					x0 + 2,
+					b.ceilBottom - 1 - shadowH,
+					w - 4,
+					shadowH,
+					col(PAL.bg),
+					0.45,
+				);
 				rect(x0 + 1, HORIZON_Y - h / 2, w - 2, h, col(PAL.air, shade));
 				rect(x0 + 1, HORIZON_Y - h / 2, w - 2, 1, col(PAL.bg), 0.4);
 				break;
