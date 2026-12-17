@@ -12,9 +12,10 @@ import {
 	LANE_TIME,
 	type Lane,
 	SOUND_KEY,
-	speedForZone,
+	speedAt,
 	VIEW_H,
 	VIEW_W,
+	ZONE_DECEL,
 	ZONE_LENGTH,
 } from "./config";
 import { createCourse, createRng } from "./course";
@@ -239,11 +240,16 @@ export function mount({ root, isTouch }: GameContext) {
 
 		const p = state.player;
 		state.dist += state.speed * dt;
+		// ゾーンの中では目標速度にそのまま合わせる。次のゾーンで目標が下がったときだけ、なめらかに減速する
+		const target = speedAt(state.dist);
+		state.speed =
+			state.speed > target
+				? Math.max(target, state.speed - ZONE_DECEL * dt)
+				: target;
 
 		const zone = Math.floor(state.dist / ZONE_LENGTH);
 		if (zone !== state.zone) {
 			state.zone = zone;
-			state.speed = speedForZone(zone);
 			state.zoneBanner = 2;
 			sfx.play("zone");
 		}

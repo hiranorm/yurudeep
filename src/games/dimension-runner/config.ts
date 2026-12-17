@@ -38,9 +38,17 @@ export const AIR_HIT_TO = 0.75;
 
 // --- 速度とゾーン ---
 export const ZONE_LENGTH = 500;
-export const SPEED_START = 7; // m/s
-export const SPEED_STEP = 1; // ゾーンが変わるたびに上がる
-export const SPEED_MAX = 16;
+// 速度はゾーンの中でだんだん上がり、次のゾーンに入るといったん落ちる。
+// 終わりが近づくほど速くなるので、500m が短く感じられる。落ちたところで一息つける
+export const SPEED_START = 7; // m/s（最初のゾーンの入り口）
+/** ゾーンの入り口から出口までに上がる速度 */
+export const ZONE_SPEED_RAMP = 6;
+/** ゾーンが変わるたびに、入り口の速度がこれだけ上がる */
+export const ZONE_BASE_STEP = 0.75;
+export const SPEED_BASE_MAX = 12;
+export const SPEED_MAX = SPEED_BASE_MAX + ZONE_SPEED_RAMP;
+/** 次のゾーンに入ったとき、この減速度（m/s²）でなめらかに落とす */
+export const ZONE_DECEL = 4;
 
 // --- 環境ゲージ（しんかいの水圧） ---
 /** 危ない場所にいると、この秒数で満タンになる */
@@ -67,6 +75,10 @@ export function laneGeom(laneF: number) {
 	};
 }
 
-export function speedForZone(zone: number) {
-	return Math.min(SPEED_MAX, SPEED_START + zone * SPEED_STEP);
+/** その距離での目標速度 */
+export function speedAt(dist: number) {
+	const zone = Math.floor(dist / ZONE_LENGTH);
+	const progress = (dist - zone * ZONE_LENGTH) / ZONE_LENGTH;
+	const base = Math.min(SPEED_BASE_MAX, SPEED_START + zone * ZONE_BASE_STEP);
+	return base + ZONE_SPEED_RAMP * progress;
 }

@@ -16,9 +16,10 @@ import {
 	PLAYER_X,
 	VIEW_H,
 	VIEW_W,
+	ZONE_LENGTH,
 } from "./config";
 import type { Obstacle } from "./course";
-import { drawPixelText } from "./font";
+import { drawPixelText, textWidth } from "./font";
 import type { State } from "./state";
 
 type RGB = [number, number, number];
@@ -281,29 +282,38 @@ export function createRenderer(k: KAPLAYCtx) {
 			opacity: 0.8,
 		});
 
+		// 次のゾーンまでの進み具合。ゴールが見えると、500m が遠く感じにくい
+		{
+			const label = `ZONE ${state.zone + 1}`;
+			const barW = 60;
+			const total = textWidth(label) + 3 + barW;
+			const x = Math.round(VIEW_W / 2 - total / 2);
+			drawPixelText(k, label, x, 4, { opacity: 0.85 });
+			const bx = x + textWidth(label) + 3;
+			const progress = (state.dist % ZONE_LENGTH) / ZONE_LENGTH;
+			rect(bx, 4, barW, 5, col(PAL.bg), 0.8);
+			rect(bx + 1, 5, (barW - 2) * progress, 3, col(PAL.player));
+		}
+
 		if (state.deep) {
-			const w = 60;
-			const x = VIEW_W / 2 - w / 2;
-			drawPixelText(k, "PRESSURE", VIEW_W / 2, 2, {
-				align: "center",
-				opacity: 0.85,
-			});
-			rect(x, 9, w, 5, col(PAL.bg), 0.8);
+			const label = "PRESSURE";
+			const barW = 40;
+			const total = textWidth(label) + 3 + barW;
+			const x = Math.round(VIEW_W / 2 - total / 2);
+			drawPixelText(k, label, x, 11, { opacity: 0.85 });
+			const bx = x + textWidth(label) + 3;
+			rect(bx, 11, barW, 5, col(PAL.bg), 0.8);
 			const g = state.gauge;
 			const c: RGB =
 				g < 0.5 ? [90, 220, 140] : g < 0.8 ? [240, 200, 70] : [240, 80, 80];
-			rect(x + 1, 10, (w - 2) * g, 3, col(c));
+			rect(bx + 1, 12, (barW - 2) * g, 3, col(c));
 		}
 
 		if (state.zoneBanner > 0 && state.phase === "playing") {
 			const opacity = Math.min(1, state.zoneBanner / 0.4);
-			drawPixelText(k, `ZONE ${state.zone + 1}`, VIEW_W / 2, 66, {
+			drawPixelText(k, `ZONE ${state.zone + 1}`, VIEW_W / 2, 70, {
 				align: "center",
 				scale: 2,
-				opacity,
-			});
-			drawPixelText(k, "SPEED UP", VIEW_W / 2, 80, {
-				align: "center",
 				opacity,
 			});
 		}
