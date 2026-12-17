@@ -50,6 +50,8 @@ export const GAUGE_DRAIN_TIME = 1.5;
 
 export const BEST_KEY = "yurudeep-games:dimension-runner:best";
 export const CONTROL_KEY = "yurudeep-games:dimension-runner:control";
+/** 音は最初オフ。オンにしたときだけ "on" を保存して、次回もオンで始める */
+export const SOUND_KEY = "yurudeep-games:dimension-runner:sound";
 
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 

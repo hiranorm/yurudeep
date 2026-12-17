@@ -47,11 +47,15 @@ const allGames: Game[] = [
 				{ input: "1", action: "（試作）操作方式 A/B の切り替え" },
 				{ input: "G", action: "（試作）しんかいの水圧ゲージ ON/OFF" },
 				{ input: "I", action: "（試作）無敵 ON/OFF" },
-				{ input: "M", action: "消音" },
+				{ input: "M / 右下のボタン", action: "音のオン・オフ（最初はオフ）" },
 			],
 			touch: [
 				{ input: "タップ", action: "重力反転" },
 				{ input: "上下スワイプ", action: "レーン移動" },
+				{
+					input: "右下の SOUND ボタン",
+					action: "音のオン・オフ（最初はオフ）",
+				},
 			],
 		},
 	},

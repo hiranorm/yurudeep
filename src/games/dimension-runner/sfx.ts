@@ -17,8 +17,8 @@ const SOUNDS = {
 
 export type SoundName = keyof typeof SOUNDS;
 
-export function createSfx() {
-	let muted = false;
+export function createSfx(initialMuted: boolean) {
+	let muted = initialMuted;
 	ZZFX.volume = 0.25;
 	return {
 		play(name: SoundName) {

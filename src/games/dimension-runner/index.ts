@@ -11,6 +11,7 @@ import {
 	GAUGE_FILL_TIME,
 	LANE_TIME,
 	type Lane,
+	SOUND_KEY,
 	speedForZone,
 	VIEW_H,
 	VIEW_W,
@@ -58,7 +59,34 @@ export function mount({ root, isTouch }: GameContext) {
 		background: [0, 0, 0],
 	});
 
-	const sfx = createSfx();
+	let soundOn = false;
+	try {
+		soundOn = localStorage.getItem(SOUND_KEY) === "on";
+	} catch {
+		// 読めなければオフのまま
+	}
+	const sfx = createSfx(!soundOn);
+
+	// 音のオン・オフ。タッチ端末には M キーがないので、画面の右下にボタンを置く
+	const soundButton = document.createElement("button");
+	soundButton.type = "button";
+	soundButton.style.cssText =
+		"position:absolute;right:10px;bottom:10px;z-index:2;padding:4px 8px;font:bold 11px/1 ui-monospace,monospace;letter-spacing:0.05em;color:#e6f1ff;background:rgba(6,8,16,0.7);border:1px solid rgba(230,241,255,0.35);border-radius:4px;cursor:pointer;";
+	const updateSoundButton = () => {
+		soundButton.textContent = sfx.muted ? "SOUND: OFF" : "SOUND: ON";
+		soundButton.setAttribute("aria-pressed", String(!sfx.muted));
+	};
+	updateSoundButton();
+	// ボタンを押したときに、画面タップ（反転）として拾われないようにする
+	for (const type of ["pointerdown", "pointerup"] as const) {
+		soundButton.addEventListener(type, (e) => e.stopPropagation());
+	}
+	soundButton.tabIndex = -1; // フォーカスが残ると、Space で反転と同時にボタンも押されてしまう
+	soundButton.addEventListener("click", () => {
+		onAction("toggleMute");
+		soundButton.blur();
+	});
+	root.appendChild(soundButton);
 	const render = createRenderer(k);
 	let savedControl: ControlMode = "A";
 	try {
@@ -85,7 +113,7 @@ export function mount({ root, isTouch }: GameContext) {
 		newBest: false,
 		time: 0,
 		isTouch,
-		muted: false,
+		muted: sfx.muted,
 	};
 	resetRun(state);
 	let course = createCourse(createRng(Date.now()));
@@ -140,6 +168,9 @@ export function mount({ root, isTouch }: GameContext) {
 				return;
 			case "toggleMute":
 				state.muted = sfx.toggleMute();
+				write(SOUND_KEY, state.muted ? "off" : "on");
+				updateSoundButton();
+				if (!state.muted) sfx.play("lane");
 				return;
 		}
 		if (state.phase === "title") {
@@ -247,5 +278,6 @@ export function mount({ root, isTouch }: GameContext) {
 		disposeInput();
 		k.quit();
 		canvas.remove();
+		soundButton.remove();
 	};
 }

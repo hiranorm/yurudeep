@@ -257,7 +257,7 @@ export function createRenderer(k: KAPLAYCtx) {
 		const onOff = (b: boolean) => (b ? "ON" : "OFF");
 		drawPixelText(
 			k,
-			`[1]CTRL:${state.control} [G]DEEP:${onOff(state.deep)} [I]INV:${onOff(state.invincible)}${state.muted ? " [M]MUTE" : ""}`,
+			`[1]CTRL:${state.control} [G]DEEP:${onOff(state.deep)} [I]INV:${onOff(state.invincible)}`,
 			4,
 			VIEW_H - 7,
 			{ opacity: 0.75, color: [255, 255, 255] },
