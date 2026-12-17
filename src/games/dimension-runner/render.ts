@@ -222,6 +222,14 @@ export function createRenderer(k: KAPLAYCtx) {
 
 		// 無敵中は半透明（点滅だと、当たりを確かめたい瞬間に見失う）
 		let alpha = state.invincible ? 0.55 : 1;
+		// ぶつかった直後のすり抜け中は点滅させる
+		if (
+			state.invuln > 0 &&
+			state.hitStop <= 0 &&
+			Math.floor(state.time * 12) % 2 === 0
+		) {
+			alpha *= 0.25;
+		}
 		let x = PLAYER_X - w / 2;
 		let drawW = w;
 		let drawH = h;
@@ -308,7 +316,9 @@ export function createRenderer(k: KAPLAYCtx) {
 	/** やられたら、ぶつかった障害物を点滅する赤い枠で囲む。手前の物に隠れていても見えるように一番上に描く */
 	function drawKiller(state: State) {
 		const o = state.killer;
-		if (!o || (state.phase !== "dying" && state.phase !== "over")) return;
+		const show =
+			state.phase === "dying" || state.phase === "over" || state.hitStop > 0;
+		if (!o || !show) return;
 		if (Math.floor(state.time * 8) % 2 === 1) return;
 		const { x, y, w, h } = obstacleBounds(state, o);
 		const red = k.rgb(255, 60, 60);
@@ -323,6 +333,12 @@ export function createRenderer(k: KAPLAYCtx) {
 		// ?clean（サムネイル撮影用）のときは、端で切れてしまう文字を出さない
 		if (!state.showDebug) return;
 		drawPixelText(k, `${Math.floor(state.dist)}M`, 4, 4);
+		// 残機を小さな自機の形で並べる
+		for (let n = 0; n < state.lives; n++) {
+			const x = 4 + n * 6;
+			rect(x, 11, 4, 6, col(PAL.player));
+			rect(x + 2, 12, 1, 1, col(PAL.playerDark));
+		}
 		drawPixelText(k, `BEST ${Math.floor(state.best)}M`, VIEW_W - 4, 4, {
 			align: "right",
 			opacity: 0.8,
@@ -362,13 +378,20 @@ export function createRenderer(k: KAPLAYCtx) {
 				scale: 2,
 				opacity,
 			});
+			if (state.oneUp) {
+				drawPixelText(k, "1UP!", VIEW_W / 2, 84, {
+					align: "center",
+					opacity,
+					color: [120, 226, 255],
+				});
+			}
 		}
 
 		// 試作用のスイッチの状態（左下の床の帯の上）
 		const onOff = (b: boolean) => (b ? "ON" : "OFF");
 		drawPixelText(
 			k,
-			`[1]CTRL:${state.control} [G]DEEP:${onOff(state.deep)} [I]INV:${onOff(state.invincible)}`,
+			`[1]CTRL:${state.control} [2]DEEP:${onOff(state.deep)} [3]INV:${onOff(state.invincible)}`,
 			4,
 			VIEW_H - 7,
 			{ opacity: 0.75, color: [255, 255, 255] },
@@ -410,7 +433,7 @@ export function createRenderer(k: KAPLAYCtx) {
 				k,
 				state.isTouch
 					? "L-TAP: JUMP  R-TAP: FLIP  SWIPE: LANE"
-					: "Z: JUMP  SPACE: FLIP  UP/DOWN: LANE",
+					: "SPACE: JUMP  D: FLIP  W/S: LANE",
 				VIEW_W / 2,
 				114,
 				{

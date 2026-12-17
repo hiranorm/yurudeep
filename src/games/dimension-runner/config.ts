@@ -45,6 +45,15 @@ export const SPEED_MAX = SPEED_BASE_MAX + ZONE_SPEED_RAMP;
 /** 次のゾーンに入ったとき、この減速度（m/s²）でなめらかに落とす */
 export const ZONE_DECEL = 4;
 
+// --- 残機 ---
+export const LIVES_START = 3;
+/** ゾーンが変わるたびに1機ふえる。持てるのはここまで */
+export const LIVES_MAX = 5;
+/** ぶつかった瞬間に世界を止める時間（秒）。何に当たったかを見せる */
+export const HIT_STOP = 0.4;
+/** ぶつかったあと、障害物をすり抜けられる時間（秒） */
+export const INVULN_TIME = 1.5;
+
 // --- 環境ゲージ（しんかいの水圧） ---
 /** 危ない場所にいると、この秒数で満タンになる */
 export const GAUGE_FILL_TIME = 2.0;

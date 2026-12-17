@@ -1,6 +1,6 @@
 // ゲームの状態。index.ts（更新）と render.ts（描画）の両方が読む。
 
-import { SPEED_START } from "./config";
+import { LIVES_START, SPEED_START } from "./config";
 import type { Obstacle } from "./course";
 import { type Body, createBody, type DeathCause } from "./physics";
 
@@ -35,6 +35,14 @@ export type State = {
 	control: ControlMode;
 	/** ミスしたときの画面の点滅（秒） */
 	flash: number;
+	/** 残機（自機を含む）。0 になったらゲームオーバー */
+	lives: number;
+	/** ぶつかった直後の、世界が止まっている残り時間（秒） */
+	hitStop: number;
+	/** ぶつかったあと、すり抜けられる残り時間（秒） */
+	invuln: number;
+	/** ゾーンが変わって1機ふえたことを表示する */
+	oneUp: boolean;
 	/** ミスの原因と、ミスしてからの秒数（やられる演出に使う） */
 	deathCause: DeathCause | null;
 	/** ミスの原因になった障害物（やられたときに光らせる） */
@@ -67,6 +75,10 @@ export function resetRun(state: State) {
 	state.gaugeWarnCooldown = 0;
 	state.flash = 0;
 	state.overT = 0;
+	state.lives = LIVES_START;
+	state.hitStop = 0;
+	state.invuln = 0;
+	state.oneUp = false;
 	state.deathCause = null;
 	state.killer = null;
 	state.deathT = 0;

@@ -42,17 +42,23 @@ const allGames: Game[] = [
 		draft: true,
 		controls: {
 			pc: [
-				{ input: "Z / K", action: "ジャンプ（空中でもう1回跳べる）" },
-				{ input: "Space / X / J", action: "重力反転（空中でも1回できる）" },
-				{ input: "↑ ↓ / W S", action: "レーン移動" },
+				{ input: "Space", action: "ジャンプ（空中でもう1回跳べる）" },
+				{ input: "D", action: "重力反転（空中でも1回できる）" },
+				{ input: "W S / ↑ ↓", action: "レーン移動" },
 				{ input: "1", action: "（試作）操作方式 A/B の切り替え" },
-				{ input: "G", action: "（試作）しんかいの水圧ゲージ ON/OFF" },
-				{ input: "I", action: "（試作）無敵 ON/OFF" },
+				{ input: "2", action: "（試作）しんかいの水圧ゲージ ON/OFF" },
+				{ input: "3", action: "（試作）無敵 ON/OFF" },
 				{ input: "M / 右下のボタン", action: "音のオン・オフ（最初はオフ）" },
 			],
 			touch: [
-				{ input: "画面の左半分をタップ", action: "ジャンプ（空中でもう1回跳べる）" },
-				{ input: "画面の右半分をタップ", action: "重力反転（空中でも1回できる）" },
+				{
+					input: "画面の左半分をタップ",
+					action: "ジャンプ（空中でもう1回跳べる）",
+				},
+				{
+					input: "画面の右半分をタップ",
+					action: "重力反転（空中でも1回できる）",
+				},
 				{ input: "上下スワイプ", action: "レーン移動" },
 				{
 					input: "右下の SOUND ボタン",

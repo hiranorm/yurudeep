@@ -15,12 +15,13 @@ export const PLAYER_SIZE = 1;
 export const TOP = ROOM_H - PLAYER_SIZE;
 
 // --- 調整値（試作で詰める） ---
-/** 重力加速度（m/s²）。反転して反対の面まで約0.3秒 */
-export const GRAVITY = 240;
-/** 地面から反転したときに、反対の面へ向けて最初に与える速さ（m/s）。出だしをきびきびさせる */
-export const FLIP_KICK = 6;
-/** ジャンプの初速（m/s）。1回で約2.5m、二段で約5m の高さ */
-export const JUMP_V = Math.sqrt(2 * GRAVITY * 2.5);
+/** 重力加速度（m/s²）。ジャンプが長く飛べるように弱めにして、反転の速さは FLIP_KICK で補う */
+export const GRAVITY = 120;
+/** 地面から反転したときに、反対の面へ向けて最初に与える速さ（m/s）。これで反対の面まで約0.3秒 */
+export const FLIP_KICK = 15;
+/** ジャンプ1回の高さ（m）。二段で約2倍。滞空は1回で約0.45秒、二段で約0.75秒 */
+export const JUMP_HEIGHT = 3;
+export const JUMP_V = Math.sqrt(2 * GRAVITY * JUMP_HEIGHT);
 /** ジャンプの回数（地上で1回 + 空中で1回） */
 export const MAX_JUMPS = 2;
 /** 空中で反転できる回数（着地で戻る） */

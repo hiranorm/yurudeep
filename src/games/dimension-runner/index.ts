@@ -8,8 +8,11 @@ import {
 	CONTROL_KEY,
 	GAUGE_DRAIN_TIME,
 	GAUGE_FILL_TIME,
+	HIT_STOP,
+	INVULN_TIME,
 	LANE_TIME,
 	type Lane,
+	LIVES_MAX,
 	SOUND_KEY,
 	speedAt,
 	VIEW_H,
@@ -118,6 +121,10 @@ export function mount({ root, isTouch }: GameContext) {
 		invincible: false,
 		control: savedControl,
 		flash: 0,
+		lives: 0,
+		hitStop: 0,
+		invuln: 0,
+		oneUp: false,
 		deathCause: null,
 		killer: null,
 		deathT: 0,
@@ -219,9 +226,18 @@ export function mount({ root, isTouch }: GameContext) {
 	const DYING_TIME = 0.9;
 
 	function miss(cause: DeathCause, killer: Obstacle | null = null) {
+		if (state.invuln > 0) return;
 		state.flash = cause === "pit" ? 0 : 0.25;
-		if (state.invincible) {
-			if (cause === "pressure") state.gauge = 0;
+		if (cause === "pressure") state.gauge = 0;
+		if (state.invincible) return;
+		state.lives--;
+		if (state.lives > 0) {
+			// まだ残機がある: 一瞬止めて当たった物を見せ、しばらくすり抜けられる状態で走り続ける
+			sfx.play("miss");
+			state.killer = killer;
+			state.hitStop = HIT_STOP;
+			state.invuln = HIT_STOP + INVULN_TIME;
+			state.player.laneT = 1;
 			return;
 		}
 		sfx.play(cause === "pit" ? "fall" : "miss");
@@ -260,6 +276,14 @@ export function mount({ root, isTouch }: GameContext) {
 		}
 		if (state.phase !== "playing") return;
 
+		// ぶつかった直後は世界を止める（当たった物を光らせて見せる）
+		if (state.hitStop > 0) {
+			state.hitStop -= dt;
+			return;
+		}
+		state.invuln = Math.max(0, state.invuln - dt);
+		if (state.invuln === 0) state.killer = null;
+
 		const p = state.player;
 		state.dist += state.speed * dt;
 		// ゾーンの中では目標速度にそのまま合わせる。次のゾーンで目標が下がったときだけ、なめらかに減速する
@@ -273,6 +297,9 @@ export function mount({ root, isTouch }: GameContext) {
 		if (zone !== state.zone) {
 			state.zone = zone;
 			state.zoneBanner = 2;
+			// ゾーンを越えたごほうびに1機ふやす
+			state.oneUp = state.lives < LIVES_MAX;
+			state.lives = Math.min(LIVES_MAX, state.lives + 1);
 			sfx.play("zone");
 		}
 		state.zoneBanner = Math.max(0, state.zoneBanner - dt);
@@ -292,7 +319,8 @@ export function mount({ root, isTouch }: GameContext) {
 		course.prune(state.dist - 10);
 
 		if (state.deep) {
-			const danger = inDeepDanger(p);
+			// ぶつかった直後のすり抜け中は、水圧もかからない
+			const danger = inDeepDanger(p) && state.invuln === 0;
 			state.gauge += danger ? dt / GAUGE_FILL_TIME : -dt / GAUGE_DRAIN_TIME;
 			state.gauge = Math.min(1, Math.max(0, state.gauge));
 			state.gaugeWarnCooldown -= dt;
@@ -306,8 +334,10 @@ export function mount({ root, isTouch }: GameContext) {
 			}
 		}
 
-		const killer = hitObstacle(p, state.dist, course.obstacles);
-		if (killer) miss(killer.kind, killer);
+		if (state.invuln === 0) {
+			const killer = hitObstacle(p, state.dist, course.obstacles);
+			if (killer) miss(killer.kind, killer);
+		}
 	}
 
 	k.onUpdate(() => update(Math.min(k.dt(), 1 / 30)));

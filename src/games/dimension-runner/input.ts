@@ -12,19 +12,22 @@ export type Action =
 	| "toggleMute";
 
 const KEYMAP: Record<string, Action> = {
-	Space: "flip",
-	KeyJ: "flip",
-	KeyX: "flip",
+	// 左手で W/S（レーン）・D（反転）・Space（ジャンプ）を押せる配置。D は Dimension の D
+	Space: "jump",
 	KeyZ: "jump",
 	KeyK: "jump",
-	Enter: "flip",
+	Enter: "jump",
+	KeyD: "flip",
+	KeyX: "flip",
+	KeyJ: "flip",
 	ArrowUp: "up",
 	KeyW: "up",
 	ArrowDown: "down",
 	KeyS: "down",
 	Digit1: "toggleControl",
-	KeyG: "toggleDeep",
-	KeyI: "toggleInvincible",
+	// 試作用のスイッチは数字キーに置く（J/K の隣の I だと、遊んでいる最中に押してしまう）
+	Digit2: "toggleDeep",
+	Digit3: "toggleInvincible",
 	KeyM: "toggleMute",
 };
 
