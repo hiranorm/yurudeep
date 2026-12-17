@@ -59,6 +59,8 @@ export type State = {
 	muted: boolean;
 	/** HUD と試作用スイッチの表示。URL に ?clean を付けると消える（サムネイル撮影用） */
 	showDebug: boolean;
+	/** 試作用のスイッチ（操作方式・水圧・無敵）とその表示を出すか。開発サーバーでだけ true */
+	devTools: boolean;
 };
 
 export function createPlayer(): Player {

@@ -37,6 +37,9 @@ import { createRenderer, laneVisual } from "./render";
 import { createSfx } from "./sfx";
 import { type ControlMode, createPlayer, resetRun, type State } from "./state";
 
+/** 試作用のスイッチと、その表示を使えるか。公開版（本番ビルド）では使えない */
+const DEV_TOOLS = import.meta.env.DEV;
+
 function readNumber(key: string) {
 	try {
 		return Number(localStorage.getItem(key)) || 0;
@@ -103,7 +106,9 @@ export function mount({ root, isTouch }: GameContext) {
 	const render = createRenderer(k);
 	let savedControl: ControlMode = "A";
 	try {
-		if (localStorage.getItem(CONTROL_KEY) === "B") savedControl = "B";
+		// 操作方式 B は試作で比べるためのもの。公開版では A（画面基準）に固定する
+		if (DEV_TOOLS && localStorage.getItem(CONTROL_KEY) === "B")
+			savedControl = "B";
 	} catch {
 		// 読めなければ A のまま
 	}
@@ -136,6 +141,7 @@ export function mount({ root, isTouch }: GameContext) {
 		isTouch,
 		muted: sfx.muted,
 		showDebug: !new URLSearchParams(location.search).has("clean"),
+		devTools: DEV_TOOLS,
 	};
 	resetRun(state);
 	let course = createCourse(createRng(Date.now()));
@@ -188,6 +194,12 @@ export function mount({ root, isTouch }: GameContext) {
 
 	function onAction(action: Action) {
 		sfx.unlock();
+		// 試作用のスイッチ（1・2・3 キー）は開発サーバーでだけ効く
+		const devOnly =
+			action === "toggleControl" ||
+			action === "toggleDeep" ||
+			action === "toggleInvincible";
+		if (devOnly && !DEV_TOOLS) return;
 		switch (action) {
 			case "toggleControl":
 				state.control = state.control === "A" ? "B" : "A";

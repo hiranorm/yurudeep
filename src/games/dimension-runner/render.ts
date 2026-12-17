@@ -387,7 +387,8 @@ export function createRenderer(k: KAPLAYCtx) {
 			}
 		}
 
-		// 試作用のスイッチの状態（左下の床の帯の上）
+		// 試作用のスイッチの状態（左下の床の帯の上）。開発サーバーでだけ出す
+		if (!state.devTools) return;
 		const onOff = (b: boolean) => (b ? "ON" : "OFF");
 		drawPixelText(
 			k,
@@ -441,10 +442,12 @@ export function createRenderer(k: KAPLAYCtx) {
 					opacity: 0.8,
 				},
 			);
-			drawPixelText(k, "PROTOTYPE", VIEW_W / 2, 128, {
-				align: "center",
-				opacity: 0.5,
-			});
+			if (state.devTools) {
+				drawPixelText(k, "PROTOTYPE", VIEW_W / 2, 128, {
+					align: "center",
+					opacity: 0.5,
+				});
+			}
 		}
 		if (state.phase === "over") {
 			rect(0, 0, VIEW_W, VIEW_H, col(PAL.bg), Math.min(0.6, state.overT * 1.5));
