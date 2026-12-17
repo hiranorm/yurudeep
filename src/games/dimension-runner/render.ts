@@ -176,19 +176,16 @@ export function createRenderer(k: KAPLAYCtx) {
 				break;
 			}
 			case "wall": {
-				// 壁はそのレーンの床の帯から天井の帯までを貫いて立てる。
-				// 帯にかかっていないと、どのレーンの壁なのかが見分けられない
+				// 帯は「そのレーンの床（天井）の板の手前の面」なので、壁はその奥に立っていて、
+				// 上下の端は自分のレーンの帯と、それより手前のレーンの帯に隠れる
 				// 自機より手前のレーンの壁は半透明にして、奥にいる自機を見失わないようにする
 				const opacity = o.lane > state.player.lane ? 0.45 : 1;
-				const top = b.ceilTop;
-				const h = b.floorBottom - top;
+				const top = b.ceilBottom;
+				const h = b.floorTop - top;
 				const edge = col(PAL.wallEdge, shade);
 				rect(x0, top, w, h, col(PAL.wall, shade), opacity);
 				rect(x0, top, 1, h, edge, opacity);
 				rect(x0 + w - 1, top, 1, h, edge, opacity);
-				// 床と天井に刺さっているところに線を引いて、レーンに立っていることを示す
-				rect(x0, b.floorTop, w, 1, edge, opacity);
-				rect(x0, b.ceilBottom - 1, w, 1, edge, opacity);
 				break;
 			}
 			case "air": {
