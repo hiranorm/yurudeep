@@ -9,7 +9,7 @@
 //   #  壁（そのレーン全体をふさぐ。床・天井どちらの行に書いてもよい）
 //   =  空中ブロック（そのレーンで反転している途中だけ当たる。どちらの行に書いてもよい）
 
-import type { Lane, Side } from "./config";
+import { type Lane, type Side, ZONE_LENGTH } from "./config";
 
 export type ObstacleKind = "spike" | "pit" | "wall" | "air";
 
@@ -270,7 +270,8 @@ export function createCourse(rng: Rng) {
 	let lastName = "";
 
 	function appendChunk(opts: CourseOptions) {
-		const maxTier = Math.min(3, 1 + Math.floor(opts.distance / 300));
+		// 最初の 250m は1手で抜けられるものだけ。1000m（ゾーン3）までは2手まで
+		const maxTier = opts.distance < 250 ? 1 : opts.distance < 1000 ? 2 : 3;
 		const pool = PARSED.filter(
 			(p) =>
 				!!p.chunk.deep === opts.deep &&
@@ -295,8 +296,10 @@ export function createCourse(rng: Rng) {
 				x: end + at,
 			});
 		}
-		// パターン片どうしの間。速いほど広くとる
-		const gap = Math.max(6, Math.round(opts.speed * 0.7));
+		// パターン片どうしの間。速いほど広くとり、最初のゾーンはさらに広めにして慣れる時間をつくる
+		const gap =
+			Math.max(6, Math.round(opts.speed * 0.7)) +
+			(opts.distance < ZONE_LENGTH ? 4 : 0);
 		end += picked.width + gap;
 	}
 

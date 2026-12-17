@@ -2,8 +2,9 @@
 
 import type { Lane, Side } from "./config";
 import { SPEED_START } from "./config";
+import type { DeathCause } from "./physics";
 
-export type Phase = "title" | "playing" | "over";
+export type Phase = "title" | "playing" | "dying" | "over";
 /** A = 画面基準（↑ で必ず画面の上へ）, B = 奥行き基準（↑ で必ず奥へ） */
 export type ControlMode = "A" | "B";
 
@@ -41,13 +42,20 @@ export type State = {
 	control: ControlMode;
 	/** ミスしたときの画面の点滅（秒） */
 	flash: number;
-	/** ゲームオーバーになってからの秒数 */
+	/** ミスの原因と、ミスしてからの秒数（やられる演出に使う） */
+	deathCause: DeathCause | null;
+	deathT: number;
+	/** ミスした瞬間の速度。穴に落ちるときは、少しだけ前に進みながら落ちる */
+	deathSpeed: number;
+	/** ゲームオーバー画面になってからの秒数 */
 	overT: number;
 	best: number;
 	newBest: boolean;
 	time: number;
 	isTouch: boolean;
 	muted: boolean;
+	/** HUD と試作用スイッチの表示。URL に ?clean を付けると消える（サムネイル撮影用） */
+	showDebug: boolean;
 };
 
 export function createPlayer(): Player {
@@ -73,5 +81,8 @@ export function resetRun(state: State) {
 	state.gaugeWarnCooldown = 0;
 	state.flash = 0;
 	state.overT = 0;
+	state.deathCause = null;
+	state.deathT = 0;
+	state.deathSpeed = 0;
 	state.newBest = false;
 }

@@ -137,9 +137,16 @@ export function createRenderer(k: KAPLAYCtx) {
 		const b = bands(o.lane);
 		switch (o.kind) {
 			case "pit": {
-				if (o.side === "floor")
-					rect(x0, b.floorTop, w, b.floorBottom - b.floorTop, col(PAL.pit));
-				else rect(x0, b.ceilTop, w, b.ceilBottom - b.ceilTop, col(PAL.pit));
+				// 黒い帯ではなく「穴」に見えるように、両側に崖の縁を描く
+				const top = o.side === "floor" ? b.floorTop : b.ceilTop;
+				const h =
+					o.side === "floor"
+						? b.floorBottom - b.floorTop
+						: b.ceilBottom - b.ceilTop;
+				rect(x0, top, w, h, col(PAL.pit));
+				const edge = col(PAL.bandEdge, shade);
+				rect(x0 - 1, top, 1, h, edge);
+				rect(x0 + w, top, 1, h, edge);
 				break;
 			}
 			case "spike": {
@@ -188,8 +195,6 @@ export function createRenderer(k: KAPLAYCtx) {
 
 	function drawPlayer(state: State) {
 		const p = state.player;
-		// 無敵中は半透明（点滅だと、当たりを確かめたい瞬間に見失う）
-		const alpha = state.invincible ? 0.55 : 1;
 		const g = laneGeom(laneVisual(state));
 		const w = PLAYER_W * g.scale;
 		const h = PLAYER_H * g.scale;
@@ -207,19 +212,69 @@ export function createRenderer(k: KAPLAYCtx) {
 			y = p.side === "floor" ? floorTop : ceilTop;
 			upsideDown = p.side === "ceil";
 		}
-		const x = PLAYER_X - w / 2;
-		const body = col(PAL.player, g.shade);
+
+		// 無敵中は半透明（点滅だと、当たりを確かめたい瞬間に見失う）
+		let alpha = state.invincible ? 0.55 : 1;
+		let x = PLAYER_X - w / 2;
+		let drawW = w;
+		let drawH = h;
+		let body = col(PAL.player, g.shade);
+
+		// やられる演出。何に当たったのかが見てわかるように、原因ごとに変える
+		if (state.phase === "dying" || state.phase === "over") {
+			const t = state.phase === "over" ? 9 : state.deathT;
+			const fade = Math.max(0, 1 - Math.max(0, t - 0.45) / 0.4);
+			const blink = Math.floor(t * 14) % 2 === 0;
+			switch (state.deathCause) {
+				case "pit": {
+					// 足場がなくなって、重力の向きへ落ちていく（奥のレーンなら手前の床の裏に消える）
+					const fall = 0.5 * 900 * t * t;
+					y += p.side === "floor" ? fall : -fall;
+					break;
+				}
+				case "spike":
+				case "air": {
+					body = blink ? col(PAL.spike) : col([255, 255, 255]);
+					if (t < 0.35) x += blink ? 1 : -1;
+					alpha *= fade;
+					break;
+				}
+				case "wall": {
+					// 壁にぶつかって押し戻され、つぶれる
+					x -= 8 * g.scale * Math.min(1, t / 0.12);
+					drawW = w * 0.55;
+					x += w - drawW;
+					body = blink ? col(PAL.wall) : col([255, 255, 255]);
+					alpha *= fade;
+					break;
+				}
+				case "pressure": {
+					// 水圧で、床に押しつぶされる
+					drawH = h * Math.max(0.3, 1 - t * 2.5);
+					drawW = w * Math.min(1.5, 1 + t * 1.5);
+					x = PLAYER_X - drawW / 2;
+					if (!upsideDown) y += h - drawH;
+					body = col(PAL.deep, 1.6);
+					alpha *= fade;
+					break;
+				}
+			}
+			if (alpha <= 0.01) return;
+		}
+
 		const dark = col(PAL.playerDark);
-		rect(x, y, w, h, body, alpha);
+		rect(x, y, drawW, drawH, body, alpha);
 		// 目（進む向き＝右側、頭の側）
-		const eyeY = upsideDown ? y + h - 2 * g.scale - 2 : y + 2;
-		rect(x + w - 3, eyeY, 2, 2, dark, alpha);
+		const eyeY = upsideDown ? y + drawH - 2 * g.scale - 2 : y + 2;
+		rect(x + drawW - 3, eyeY, 2, 2, dark, alpha);
 		// 足（立っている面の側）
-		const footY = upsideDown ? y : y + h - 1;
-		rect(x + 1, footY, w - 2, 1, dark, alpha);
+		const footY = upsideDown ? y : y + drawH - 1;
+		rect(x + 1, footY, drawW - 2, 1, dark, alpha);
 	}
 
 	function drawHud(state: State) {
+		// ?clean（サムネイル撮影用）のときは、端で切れてしまう文字を出さない
+		if (!state.showDebug) return;
 		drawPixelText(k, `${Math.floor(state.dist)}M`, 4, 4);
 		drawPixelText(k, `BEST ${Math.floor(state.best)}M`, VIEW_W - 4, 4, {
 			align: "right",
@@ -253,7 +308,7 @@ export function createRenderer(k: KAPLAYCtx) {
 			});
 		}
 
-		// 試作用のスイッチの状態（右下ではなく左下の床の帯の上）
+		// 試作用のスイッチの状態（左下の床の帯の上）
 		const onOff = (b: boolean) => (b ? "ON" : "OFF");
 		drawPixelText(
 			k,
@@ -314,11 +369,24 @@ export function createRenderer(k: KAPLAYCtx) {
 		}
 		if (state.phase === "over") {
 			rect(0, 0, VIEW_W, VIEW_H, col(PAL.bg), Math.min(0.6, state.overT * 1.5));
-			drawPixelText(k, "GAME OVER", VIEW_W / 2, 52, {
+			drawPixelText(k, "GAME OVER", VIEW_W / 2, 48, {
 				align: "center",
 				scale: 2,
 			});
-			drawPixelText(k, `${Math.floor(state.dist)}M`, VIEW_W / 2, 74, {
+			const causeText: Record<string, string> = {
+				pit: "FELL INTO A HOLE",
+				spike: "HIT THE SPIKES",
+				wall: "CRASHED INTO A WALL",
+				air: "HIT A BLOCK MID-FLIP",
+				pressure: "CRUSHED BY WATER PRESSURE",
+			};
+			if (state.deathCause) {
+				drawPixelText(k, causeText[state.deathCause], VIEW_W / 2, 70, {
+					align: "center",
+					opacity: 0.8,
+				});
+			}
+			drawPixelText(k, `${Math.floor(state.dist)}M`, VIEW_W / 2, 80, {
 				align: "center",
 				scale: 2,
 				color: [240, 204, 72],
@@ -327,7 +395,7 @@ export function createRenderer(k: KAPLAYCtx) {
 				k,
 				state.newBest ? "NEW RECORD!" : `BEST ${Math.floor(state.best)}M`,
 				VIEW_W / 2,
-				94,
+				98,
 				{
 					align: "center",
 				},
@@ -337,7 +405,7 @@ export function createRenderer(k: KAPLAYCtx) {
 					k,
 					state.isTouch ? "TAP TO RETRY" : "SPACE TO RETRY",
 					VIEW_W / 2,
-					116,
+					118,
 					{ align: "center" },
 				);
 			}

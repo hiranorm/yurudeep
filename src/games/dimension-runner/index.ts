@@ -19,7 +19,7 @@ import {
 } from "./config";
 import { createCourse, createRng } from "./course";
 import { type Action, createInput } from "./input";
-import { isHit } from "./physics";
+import { type DeathCause, isHit } from "./physics";
 import { createRenderer, laneVisual } from "./render";
 import { createSfx } from "./sfx";
 import { type ControlMode, createPlayer, resetRun, type State } from "./state";
@@ -108,12 +108,16 @@ export function mount({ root, isTouch }: GameContext) {
 		invincible: false,
 		control: savedControl,
 		flash: 0,
+		deathCause: null,
+		deathT: 0,
+		deathSpeed: 0,
 		overT: 0,
 		best: readNumber(BEST_KEY),
 		newBest: false,
 		time: 0,
 		isTouch,
 		muted: sfx.muted,
+		showDebug: !new URLSearchParams(location.search).has("clean"),
 	};
 	resetRun(state);
 	let course = createCourse(createRng(Date.now()));
@@ -181,6 +185,7 @@ export function mount({ root, isTouch }: GameContext) {
 			if (action === "flip" && state.overT > 0.6) startRun();
 			return;
 		}
+		if (state.phase !== "playing") return;
 		if (action === "flip") {
 			const p = state.player;
 			if (!p.flipping) startFlip();
@@ -190,12 +195,20 @@ export function mount({ root, isTouch }: GameContext) {
 		}
 	}
 
-	function miss() {
-		state.flash = 0.3;
-		if (state.invincible) return;
-		sfx.play("miss");
-		state.phase = "over";
-		state.overT = 0;
+	/** やられる演出の長さ（秒）。この後ゲームオーバー画面になる */
+	const DYING_TIME = 0.9;
+
+	function miss(cause: DeathCause) {
+		state.flash = cause === "pit" ? 0 : 0.25;
+		if (state.invincible) {
+			if (cause === "pressure") state.gauge = 0;
+			return;
+		}
+		sfx.play(cause === "pit" ? "fall" : "miss");
+		state.phase = "dying";
+		state.deathCause = cause;
+		state.deathT = 0;
+		state.deathSpeed = state.speed;
 		if (state.dist > state.best) {
 			state.best = state.dist;
 			state.newBest = true;
@@ -208,6 +221,18 @@ export function mount({ root, isTouch }: GameContext) {
 		state.flash = Math.max(0, state.flash - dt);
 		if (state.phase === "over") {
 			state.overT += dt;
+			return;
+		}
+		if (state.phase === "dying") {
+			state.deathT += dt;
+			// 穴に落ちるときだけ、勢いで少し前に進みながら落ちる
+			if (state.deathCause === "pit") {
+				state.dist += state.deathSpeed * Math.max(0, 1 - state.deathT * 3) * dt;
+			}
+			if (state.deathT >= DYING_TIME) {
+				state.phase = "over";
+				state.overT = 0;
+			}
 			return;
 		}
 		if (state.phase !== "playing") return;
@@ -252,13 +277,13 @@ export function mount({ root, isTouch }: GameContext) {
 				state.gaugeWarnCooldown = 0.22;
 			}
 			if (state.gauge >= 1) {
-				state.gauge = 0;
-				miss();
+				miss("pressure");
 				return;
 			}
 		}
 
-		if (isHit(state.player, state.dist, course.obstacles)) miss();
+		const cause = isHit(state.player, state.dist, course.obstacles);
+		if (cause) miss(cause);
 	}
 
 	k.onUpdate(() => update(Math.min(k.dt(), 1 / 30)));

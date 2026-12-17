@@ -38,7 +38,7 @@ export const AIR_HIT_TO = 0.75;
 
 // --- 速度とゾーン ---
 export const ZONE_LENGTH = 500;
-export const SPEED_START = 8; // m/s
+export const SPEED_START = 7; // m/s
 export const SPEED_STEP = 1; // ゾーンが変わるたびに上がる
 export const SPEED_MAX = 16;
 

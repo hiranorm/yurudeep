@@ -35,7 +35,7 @@ const allGames: Game[] = [
 		tagline: "6つの足場を行き来して、どこまでも走る。",
 		description:
 			"3つのレーンと、床と天井。重力を反転させ、奥行きを切り替えて、障害物をよけながら走り続ける8bitのエンドレスアクション。（試作中）",
-		thumbnail: "/blogimg/games/shinkai.webp",
+		thumbnail: "/blogimg/games/dimension-runner.webp",
 		published: "2026-12-17",
 		tech: ["KAPLAY", "ZzFX"],
 		aspectRatio: "16 / 9",
