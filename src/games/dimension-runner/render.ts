@@ -178,14 +178,14 @@ export function createRenderer(k: KAPLAYCtx) {
 			case "wall": {
 				// 帯は「そのレーンの床（天井）の板の手前の面」なので、壁はその奥に立っていて、
 				// 上下の端は自分のレーンの帯と、それより手前のレーンの帯に隠れる
-				// 自機より手前のレーンの壁は半透明にして、奥にいる自機を見失わないようにする
-				const opacity = o.lane > state.player.lane ? 0.45 : 1;
+				// 壁は不透明。半透明にすると、重なった帯が透けて「柱に帯が残っている」ように見える
+				// （手前の壁に隠れた自機は、render の最後に薄く重ねて描く）
 				const top = b.ceilBottom;
 				const h = b.floorTop - top;
 				const edge = col(PAL.wallEdge, shade);
-				rect(x0, top, w, h, col(PAL.wall, shade), opacity);
-				rect(x0, top, 1, h, edge, opacity);
-				rect(x0 + w - 1, top, 1, h, edge, opacity);
+				rect(x0, top, w, h, col(PAL.wall, shade));
+				rect(x0, top, 1, h, edge);
+				rect(x0 + w - 1, top, 1, h, edge);
 				break;
 			}
 			case "air": {
@@ -208,7 +208,8 @@ export function createRenderer(k: KAPLAYCtx) {
 		}
 	}
 
-	function drawPlayer(state: State) {
+	/** ghost: 手前の壁に隠れているときに、壁の上から薄く重ねる自機の影 */
+	function drawPlayer(state: State, ghost = false) {
 		const p = state.player;
 		const g = laneGeom(laneVisual(state));
 		const w = PLAYER_W * g.scale;
@@ -229,7 +230,7 @@ export function createRenderer(k: KAPLAYCtx) {
 		}
 
 		// 無敵中は半透明（点滅だと、当たりを確かめたい瞬間に見失う）
-		let alpha = state.invincible ? 0.55 : 1;
+		let alpha = (state.invincible ? 0.55 : 1) * (ghost ? 0.4 : 1);
 		let x = PLAYER_X - w / 2;
 		let drawW = w;
 		let drawH = h;
@@ -443,6 +444,16 @@ export function createRenderer(k: KAPLAYCtx) {
 			drawBands(state, lane);
 			for (const o of obstacles) if (o.lane === lane) drawObstacle(state, o);
 			if (lane === playerLane && state.phase !== "title") drawPlayer(state);
+		}
+		// 手前のレーンの壁が自機に重なっているときだけ、自機を壁の上から薄く描いて見失わないようにする
+		if (state.phase !== "title") {
+			const half = PLAYER_W / 2 + 1;
+			const hidden = obstacles.some((o) => {
+				if (o.kind !== "wall" || o.lane <= playerLane) return false;
+				const x0 = PLAYER_X + (o.x - state.dist) * CELL;
+				return x0 < PLAYER_X + half && x0 + o.len * CELL > PLAYER_X - half;
+			});
+			if (hidden) drawPlayer(state, true);
 		}
 		drawHud(state);
 		drawOverlay(state);
