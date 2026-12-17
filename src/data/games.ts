@@ -24,9 +24,37 @@ export type Game = {
 	controls: { pc: GameControl[]; touch: GameControl[] };
 	/** 埋め込み iframe の縦横比（CSS の aspect-ratio 形式）。省略時は 16 / 10 */
 	aspectRatio?: string;
+	/** 試作中。true の間は pnpm dev でだけページが生成され、本番ビルドには載らない */
+	draft?: boolean;
 };
 
-export const games: Game[] = [
+const allGames: Game[] = [
+	{
+		slug: "dimension-runner",
+		title: "でぃめんしょん ランナー",
+		tagline: "6つの足場を行き来して、どこまでも走る。",
+		description:
+			"3つのレーンと、床と天井。重力を反転させ、奥行きを切り替えて、障害物をよけながら走り続ける8bitのエンドレスアクション。（試作中）",
+		thumbnail: "/blogimg/games/shinkai.webp",
+		published: "2026-12-17",
+		tech: ["KAPLAY", "ZzFX"],
+		aspectRatio: "16 / 9",
+		draft: true,
+		controls: {
+			pc: [
+				{ input: "Space / J", action: "重力反転" },
+				{ input: "↑ ↓ / W S", action: "レーン移動" },
+				{ input: "1", action: "（試作）操作方式 A/B の切り替え" },
+				{ input: "G", action: "（試作）しんかいの水圧ゲージ ON/OFF" },
+				{ input: "I", action: "（試作）無敵 ON/OFF" },
+				{ input: "M", action: "消音" },
+			],
+			touch: [
+				{ input: "タップ", action: "重力反転" },
+				{ input: "上下スワイプ", action: "レーン移動" },
+			],
+		},
+	},
 	{
 		slug: "shinkai",
 		title: "しんかい たからさがし",
@@ -53,6 +81,11 @@ export const games: Game[] = [
 		},
 	},
 ];
+
+// 試作中（draft）のゲームは開発サーバーでだけ出す。本番ビルドではページごと生成しない
+export const games: Game[] = allGames.filter(
+	(game) => !game.draft || import.meta.env.DEV,
+);
 
 export const sortedGames = [...games].sort((a, b) =>
 	b.published.localeCompare(a.published),

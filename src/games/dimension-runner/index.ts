@@ -1,0 +1,251 @@
+// でぃめんしょん ランナー（試作）
+// 3レーン × 床・天井 = 6つの立ち位置を、重力反転とレーン移動で行き来しながら走り続ける。
+
+import kaplay from "kaplay";
+import type { GameContext } from "../types";
+import {
+	BEST_KEY,
+	CONTROL_KEY,
+	FLIP_TIME,
+	GAUGE_DRAIN_TIME,
+	GAUGE_FILL_TIME,
+	LANE_TIME,
+	type Lane,
+	speedForZone,
+	VIEW_H,
+	VIEW_W,
+	ZONE_LENGTH,
+} from "./config";
+import { createCourse, createRng } from "./course";
+import { type Action, createInput } from "./input";
+import { isHit } from "./physics";
+import { createRenderer, laneVisual } from "./render";
+import { createSfx } from "./sfx";
+import { type ControlMode, createPlayer, resetRun, type State } from "./state";
+
+function readNumber(key: string) {
+	try {
+		return Number(localStorage.getItem(key)) || 0;
+	} catch {
+		return 0;
+	}
+}
+function write(key: string, value: string) {
+	try {
+		localStorage.setItem(key, value);
+	} catch {
+		// プライベートモードなどで保存できなくても遊べるようにする
+	}
+}
+
+export function mount({ root, isTouch }: GameContext) {
+	const canvas = document.createElement("canvas");
+	canvas.style.display = "block";
+	root.appendChild(canvas);
+
+	const k = kaplay({
+		width: VIEW_W,
+		height: VIEW_H,
+		canvas,
+		stretch: true,
+		letterbox: true,
+		crisp: true,
+		texFilter: "nearest",
+		global: false,
+		debug: false,
+		focus: false,
+		loadingScreen: false,
+		background: [0, 0, 0],
+	});
+
+	const sfx = createSfx();
+	const render = createRenderer(k);
+	let savedControl: ControlMode = "A";
+	try {
+		if (localStorage.getItem(CONTROL_KEY) === "B") savedControl = "B";
+	} catch {
+		// 読めなければ A のまま
+	}
+
+	const state: State = {
+		phase: "title",
+		dist: 0,
+		speed: 0,
+		zone: 0,
+		zoneBanner: 0,
+		player: createPlayer(),
+		gauge: 0,
+		gaugeWarnCooldown: 0,
+		deep: false,
+		invincible: false,
+		control: savedControl,
+		flash: 0,
+		overT: 0,
+		best: readNumber(BEST_KEY),
+		newBest: false,
+		time: 0,
+		isTouch,
+		muted: false,
+	};
+	resetRun(state);
+	let course = createCourse(createRng(Date.now()));
+
+	function startRun() {
+		resetRun(state);
+		course = createCourse(createRng(Date.now()));
+		state.phase = "playing";
+		sfx.play("start");
+	}
+
+	function startFlip() {
+		const p = state.player;
+		p.flipping = true;
+		p.flipT = 0;
+		p.flipTo = p.side === "floor" ? "ceil" : "floor";
+		p.flipQueued = false;
+		sfx.play(p.flipTo === "ceil" ? "flip" : "flipDown");
+	}
+
+	function moveLane(dir: "up" | "down") {
+		const p = state.player;
+		// 操作の向きは「着く面」で決める（反転の途中なら、向かっている面）
+		const side = p.flipping ? p.flipTo : p.side;
+		// 床では画面の上 = 奥（レーン番号が減る）。天井では画面の上 = 手前
+		const upDelta = state.control === "A" ? (side === "floor" ? -1 : 1) : -1;
+		const delta = dir === "up" ? upDelta : -upDelta;
+		const next = p.lane + delta;
+		if (next < 0 || next > 2) {
+			sfx.play("bump");
+			return;
+		}
+		p.laneFrom = laneVisual(state);
+		p.laneT = 0;
+		p.lane = next as Lane;
+		sfx.play("lane");
+	}
+
+	function onAction(action: Action) {
+		sfx.unlock();
+		switch (action) {
+			case "toggleControl":
+				state.control = state.control === "A" ? "B" : "A";
+				write(CONTROL_KEY, state.control);
+				return;
+			case "toggleDeep":
+				state.deep = !state.deep;
+				state.gauge = 0;
+				return;
+			case "toggleInvincible":
+				state.invincible = !state.invincible;
+				return;
+			case "toggleMute":
+				state.muted = sfx.toggleMute();
+				return;
+		}
+		if (state.phase === "title") {
+			if (action === "flip") startRun();
+			return;
+		}
+		if (state.phase === "over") {
+			if (action === "flip" && state.overT > 0.6) startRun();
+			return;
+		}
+		if (action === "flip") {
+			const p = state.player;
+			if (!p.flipping) startFlip();
+			else if (p.flipT > 0.5) p.flipQueued = true;
+		} else {
+			moveLane(action);
+		}
+	}
+
+	function miss() {
+		state.flash = 0.3;
+		if (state.invincible) return;
+		sfx.play("miss");
+		state.phase = "over";
+		state.overT = 0;
+		if (state.dist > state.best) {
+			state.best = state.dist;
+			state.newBest = true;
+			write(BEST_KEY, String(Math.floor(state.best)));
+		}
+	}
+
+	function update(dt: number) {
+		state.time += dt;
+		state.flash = Math.max(0, state.flash - dt);
+		if (state.phase === "over") {
+			state.overT += dt;
+			return;
+		}
+		if (state.phase !== "playing") return;
+
+		const p = state.player;
+		state.dist += state.speed * dt;
+
+		const zone = Math.floor(state.dist / ZONE_LENGTH);
+		if (zone !== state.zone) {
+			state.zone = zone;
+			state.speed = speedForZone(zone);
+			state.zoneBanner = 2;
+			sfx.play("zone");
+		}
+		state.zoneBanner = Math.max(0, state.zoneBanner - dt);
+
+		if (p.laneT < 1) p.laneT = Math.min(1, p.laneT + dt / LANE_TIME);
+		if (p.flipping) {
+			p.flipT += dt / FLIP_TIME;
+			if (p.flipT >= 1) {
+				p.flipping = false;
+				p.flipT = 0;
+				p.side = p.flipTo;
+				if (p.flipQueued) startFlip();
+			}
+		}
+
+		course.ensure(state.dist + 40, {
+			distance: state.dist,
+			speed: state.speed,
+			deep: state.deep,
+		});
+		course.prune(state.dist - 10);
+
+		if (state.deep) {
+			const danger = !p.flipping && p.side === "floor";
+			state.gauge += danger ? dt / GAUGE_FILL_TIME : -dt / GAUGE_DRAIN_TIME;
+			state.gauge = Math.min(1, Math.max(0, state.gauge));
+			state.gaugeWarnCooldown -= dt;
+			if (danger && state.gauge > 0.6 && state.gaugeWarnCooldown <= 0) {
+				sfx.play("warn");
+				state.gaugeWarnCooldown = 0.22;
+			}
+			if (state.gauge >= 1) {
+				state.gauge = 0;
+				miss();
+				return;
+			}
+		}
+
+		if (isHit(state.player, state.dist, course.obstacles)) miss();
+	}
+
+	k.onUpdate(() => update(Math.min(k.dt(), 1 / 30)));
+	k.onDraw(() => render(state, course.obstacles));
+
+	const disposeInput = createInput(root, onAction);
+
+	// 開発中だけ、ブラウザのコンソールから状態を覗けるようにする
+	if (import.meta.env.DEV) {
+		(window as unknown as { __dimension: unknown }).__dimension = {
+			state,
+			course: () => course,
+		};
+	}
+
+	return () => {
+		disposeInput();
+		k.quit();
+		canvas.remove();
+	};
+}

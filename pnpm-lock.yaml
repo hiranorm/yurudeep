@@ -232,6 +232,9 @@ importers:
       hastscript:
         specifier: ^9.0.1
         version: 9.0.1
+      kaplay:
+        specifier: 3001.0.19
+        version: 3001.0.19
       katex:
         specifier: ^0.16.47
         version: 0.16.47
@@ -304,6 +307,9 @@ importers:
       unist-util-visit:
         specifier: ^5.2.0
         version: 5.2.0
+      zzfx:
+        specifier: 1.4.0
+        version: 1.4.0
     devDependencies:
       '@astrojs/ts-plugin':
         specifier: ^1.10.12
@@ -3429,6 +3435,10 @@ packages:
   jsonfile@6.2.1:
     resolution: {integrity: sha512-zwOTdL3rFQ/lRdBnntKVOX6k5cKJwEc1HdilT71BWEu7J41gXIB2MRp+vxduPSwZJPWBxEzv4yH1wYLJGUHX4Q==}
 
+  kaplay@3001.0.19:
+    resolution: {integrity: sha512-T8GdXGXvgv/vbYVA1lcHzuDNVhp3juOJJE8OZs0vR5MdGNElBvANEeTSnqAAhJpSXtNxpeNy29pqkok3RnXKtg==}
+    engines: {node: '>=20.0.0'}
+
   katex@0.16.47:
     resolution: {integrity: sha512-Eeo8Ys1doU1z+x8AZsPpQu+p/QcZBI5PeOo7QGQdy2x2m0MU/hYagBbGOmXwr5KVbEfVuWv9LpnQWeehogurjg==}
     hasBin: true
@@ -5313,6 +5323,9 @@ packages:
 
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
+
+  zzfx@1.4.0:
+    resolution: {integrity: sha512-yV/7JnIBPThWh/ZLVZLlmadms5bHQQeoWKKA+DafX4554FHypsop1BQrDHhsf2xxXweUmwjWrnpiB42uBGyGlQ==}
 
 snapshots:
 
@@ -8754,6 +8767,8 @@ snapshots:
     optionalDependencies:
       graceful-fs: 4.2.11
 
+  kaplay@3001.0.19: {}
+
   katex@0.16.47:
     dependencies:
       commander: 8.3.0
@@ -11068,3 +11083,5 @@ snapshots:
   zod@4.6.7: {}
 
   zwitch@2.0.4: {}
+
+  zzfx@1.4.0: {}
