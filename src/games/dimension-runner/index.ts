@@ -6,7 +6,6 @@ import type { GameContext } from "../types";
 import {
 	BEST_KEY,
 	CONTROL_KEY,
-	FLIP_TIME,
 	GAUGE_DRAIN_TIME,
 	GAUGE_FILL_TIME,
 	LANE_TIME,
@@ -18,9 +17,19 @@ import {
 	ZONE_DECEL,
 	ZONE_LENGTH,
 } from "./config";
-import { createCourse, createRng } from "./course";
+import { createCourse, createRng, type Obstacle } from "./course";
 import { type Action, createInput } from "./input";
-import { type DeathCause, isHit } from "./physics";
+import {
+	canFlip,
+	canJump,
+	type DeathCause,
+	flip,
+	hitObstacle,
+	inDeepDanger,
+	jump,
+	stepBody,
+	TOP,
+} from "./physics";
 import { createRenderer, laneVisual } from "./render";
 import { createSfx } from "./sfx";
 import { type ControlMode, createPlayer, resetRun, type State } from "./state";
@@ -110,6 +119,7 @@ export function mount({ root, isTouch }: GameContext) {
 		control: savedControl,
 		flash: 0,
 		deathCause: null,
+		killer: null,
 		deathT: 0,
 		deathSpeed: 0,
 		overT: 0,
@@ -130,19 +140,31 @@ export function mount({ root, isTouch }: GameContext) {
 		sfx.play("start");
 	}
 
-	function startFlip() {
+	/** ジャンプの先行入力を受け付ける時間（秒）。着地の少し前に押しても跳べるように */
+	const JUMP_BUFFER = 0.12;
+
+	function doFlip() {
 		const p = state.player;
-		p.flipping = true;
-		p.flipT = 0;
-		p.flipTo = p.side === "floor" ? "ceil" : "floor";
-		p.flipQueued = false;
-		sfx.play(p.flipTo === "ceil" ? "flip" : "flipDown");
+		if (!canFlip(p)) return;
+		flip(p);
+		sfx.play(p.gravity === "ceil" ? "flip" : "flipDown");
+	}
+
+	function doJump() {
+		const p = state.player;
+		if (!canJump(p)) {
+			p.jumpBuffer = JUMP_BUFFER;
+			return;
+		}
+		p.jumpBuffer = 0;
+		jump(p);
+		sfx.play("jump");
 	}
 
 	function moveLane(dir: "up" | "down") {
 		const p = state.player;
-		// 操作の向きは「着く面」で決める（反転の途中なら、向かっている面）
-		const side = p.flipping ? p.flipTo : p.side;
+		// 操作の向きは、いま画面で床寄り・天井寄りのどちらにいるかで決める（反転した直後はまだ床寄りに見える）
+		const side = p.y < TOP / 2 ? "floor" : "ceil";
 		// 床では画面の上 = 奥（レーン番号が減る）。天井では画面の上 = 手前
 		const upDelta = state.control === "A" ? (side === "floor" ? -1 : 1) : -1;
 		const delta = dir === "up" ? upDelta : -upDelta;
@@ -178,28 +200,25 @@ export function mount({ root, isTouch }: GameContext) {
 				if (!state.muted) sfx.play("lane");
 				return;
 		}
+		const start = action === "flip" || action === "jump";
 		if (state.phase === "title") {
-			if (action === "flip") startRun();
+			if (start) startRun();
 			return;
 		}
 		if (state.phase === "over") {
-			if (action === "flip" && state.overT > 0.6) startRun();
+			if (start && state.overT > 0.6) startRun();
 			return;
 		}
 		if (state.phase !== "playing") return;
-		if (action === "flip") {
-			const p = state.player;
-			if (!p.flipping) startFlip();
-			else if (p.flipT > 0.5) p.flipQueued = true;
-		} else {
-			moveLane(action);
-		}
+		if (action === "flip") doFlip();
+		else if (action === "jump") doJump();
+		else moveLane(action);
 	}
 
 	/** やられる演出の長さ（秒）。この後ゲームオーバー画面になる */
 	const DYING_TIME = 0.9;
 
-	function miss(cause: DeathCause) {
+	function miss(cause: DeathCause, killer: Obstacle | null = null) {
 		state.flash = cause === "pit" ? 0 : 0.25;
 		if (state.invincible) {
 			if (cause === "pressure") state.gauge = 0;
@@ -207,7 +226,10 @@ export function mount({ root, isTouch }: GameContext) {
 		}
 		sfx.play(cause === "pit" ? "fall" : "miss");
 		state.phase = "dying";
+		// レーン移動の途中で死んだら、判定に使ったレーンの位置に自機を描く（見た目が移動前のレーンに残らないように）
+		state.player.laneT = 1;
 		state.deathCause = cause;
+		state.killer = killer;
 		state.deathT = 0;
 		state.deathSpeed = state.speed;
 		if (state.dist > state.best) {
@@ -256,14 +278,10 @@ export function mount({ root, isTouch }: GameContext) {
 		state.zoneBanner = Math.max(0, state.zoneBanner - dt);
 
 		if (p.laneT < 1) p.laneT = Math.min(1, p.laneT + dt / LANE_TIME);
-		if (p.flipping) {
-			p.flipT += dt / FLIP_TIME;
-			if (p.flipT >= 1) {
-				p.flipping = false;
-				p.flipT = 0;
-				p.side = p.flipTo;
-				if (p.flipQueued) startFlip();
-			}
+		stepBody(p, dt);
+		if (p.jumpBuffer > 0) {
+			p.jumpBuffer -= dt;
+			if (p.grounded) doJump();
 		}
 
 		course.ensure(state.dist + 40, {
@@ -274,7 +292,7 @@ export function mount({ root, isTouch }: GameContext) {
 		course.prune(state.dist - 10);
 
 		if (state.deep) {
-			const danger = !p.flipping && p.side === "floor";
+			const danger = inDeepDanger(p);
 			state.gauge += danger ? dt / GAUGE_FILL_TIME : -dt / GAUGE_DRAIN_TIME;
 			state.gauge = Math.min(1, Math.max(0, state.gauge));
 			state.gaugeWarnCooldown -= dt;
@@ -288,8 +306,8 @@ export function mount({ root, isTouch }: GameContext) {
 			}
 		}
 
-		const cause = isHit(state.player, state.dist, course.obstacles);
-		if (cause) miss(cause);
+		const killer = hitObstacle(p, state.dist, course.obstacles);
+		if (killer) miss(killer.kind, killer);
 	}
 
 	k.onUpdate(() => update(Math.min(k.dt(), 1 / 30)));

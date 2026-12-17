@@ -34,7 +34,7 @@ const allGames: Game[] = [
 		title: "でぃめんしょん ランナー",
 		tagline: "6つの足場を行き来して、どこまでも走る。",
 		description:
-			"3つのレーンと、床と天井。重力を反転させ、奥行きを切り替えて、障害物をよけながら走り続ける8bitのエンドレスアクション。（試作中）",
+			"3つのレーンと、床と天井。跳んで、重力を反転させ、奥行きを切り替えて、障害物をよけながら走り続ける8bitのエンドレスアクション。（試作中）",
 		thumbnail: "/blogimg/games/dimension-runner.webp",
 		published: "2026-12-17",
 		tech: ["KAPLAY", "ZzFX"],
@@ -42,7 +42,8 @@ const allGames: Game[] = [
 		draft: true,
 		controls: {
 			pc: [
-				{ input: "Space / J", action: "重力反転" },
+				{ input: "Z / K", action: "ジャンプ（空中でもう1回跳べる）" },
+				{ input: "Space / X / J", action: "重力反転（空中でも1回できる）" },
 				{ input: "↑ ↓ / W S", action: "レーン移動" },
 				{ input: "1", action: "（試作）操作方式 A/B の切り替え" },
 				{ input: "G", action: "（試作）しんかいの水圧ゲージ ON/OFF" },
@@ -50,7 +51,8 @@ const allGames: Game[] = [
 				{ input: "M / 右下のボタン", action: "音のオン・オフ（最初はオフ）" },
 			],
 			touch: [
-				{ input: "タップ", action: "重力反転" },
+				{ input: "画面の左半分をタップ", action: "ジャンプ（空中でもう1回跳べる）" },
+				{ input: "画面の右半分をタップ", action: "重力反転（空中でも1回できる）" },
 				{ input: "上下スワイプ", action: "レーン移動" },
 				{
 					input: "右下の SOUND ボタン",

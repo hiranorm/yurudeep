@@ -1,8 +1,9 @@
 // キーボードとタッチを、同じ「操作イベント」の列にまとめる。
-// タッチ: タップ = 反転、上下スワイプ = レーン移動。指を離さずに続けてスワイプすれば2段動ける。
+// タッチ: 左半分のタップ = ジャンプ、右半分のタップ = 反転、上下スワイプ = レーン移動。指を離さずに続けてスワイプすれば2段動ける。
 
 export type Action =
 	| "flip"
+	| "jump"
 	| "up"
 	| "down"
 	| "toggleControl"
@@ -13,6 +14,9 @@ export type Action =
 const KEYMAP: Record<string, Action> = {
 	Space: "flip",
 	KeyJ: "flip",
+	KeyX: "flip",
+	KeyZ: "jump",
+	KeyK: "jump",
 	Enter: "flip",
 	ArrowUp: "up",
 	KeyW: "up",
@@ -64,7 +68,8 @@ export function createInput(
 	const onPointerUp = (e: PointerEvent) => {
 		if (e.pointerId !== pointerId) return;
 		pointerId = null;
-		if (!swiped) onAction("flip");
+		// タップは画面の左半分でジャンプ、右半分で反転
+		if (!swiped) onAction(e.clientX < window.innerWidth / 2 ? "jump" : "flip");
 	};
 	const onPointerCancel = (e: PointerEvent) => {
 		if (e.pointerId === pointerId) pointerId = null;

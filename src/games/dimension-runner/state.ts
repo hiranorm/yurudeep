@@ -1,27 +1,20 @@
 // ゲームの状態。index.ts（更新）と render.ts（描画）の両方が読む。
 
-import type { Lane, Side } from "./config";
 import { SPEED_START } from "./config";
-import type { DeathCause } from "./physics";
+import type { Obstacle } from "./course";
+import { type Body, createBody, type DeathCause } from "./physics";
 
 export type Phase = "title" | "playing" | "dying" | "over";
 /** A = 画面基準（↑ で必ず画面の上へ）, B = 奥行き基準（↑ で必ず奥へ） */
 export type ControlMode = "A" | "B";
 
-export type Player = {
-	/** 当たり判定に使うレーン。押した瞬間に切り替わる */
-	lane: Lane;
-	/** レーン移動の見た目: 移動を始めたときの位置（小数）と、進み具合 0〜1 */
+/** 自機。縦の動き（Body）に、レーン移動の見た目とジャンプの先行入力を足したもの */
+export type Player = Body & {
+	/** レーン移動の見た目: 移動を始めたときの位置（小数）と、進み具合 0〜1。判定の lane は押した瞬間に切り替わる */
 	laneFrom: number;
 	laneT: number;
-	/** 立っている面。反転中は「出発した面」 */
-	side: Side;
-	flipping: boolean;
-	/** 反転の進み具合 0〜1 */
-	flipT: number;
-	flipTo: Side;
-	/** 反転の後半に押されたら、着地と同時にもう一度反転する */
-	flipQueued: boolean;
+	/** 着地の直前に押されたジャンプを、着地した瞬間に出すための残り時間（秒） */
+	jumpBuffer: number;
 };
 
 export type State = {
@@ -44,6 +37,8 @@ export type State = {
 	flash: number;
 	/** ミスの原因と、ミスしてからの秒数（やられる演出に使う） */
 	deathCause: DeathCause | null;
+	/** ミスの原因になった障害物（やられたときに光らせる） */
+	killer: Obstacle | null;
 	deathT: number;
 	/** ミスした瞬間の速度。穴に落ちるときは、少しだけ前に進みながら落ちる */
 	deathSpeed: number;
@@ -59,16 +54,7 @@ export type State = {
 };
 
 export function createPlayer(): Player {
-	return {
-		lane: 2,
-		laneFrom: 2,
-		laneT: 1,
-		side: "floor",
-		flipping: false,
-		flipT: 0,
-		flipTo: "ceil",
-		flipQueued: false,
-	};
+	return { ...createBody(), laneFrom: 2, laneT: 1, jumpBuffer: 0 };
 }
 
 export function resetRun(state: State) {
@@ -82,6 +68,7 @@ export function resetRun(state: State) {
 	state.flash = 0;
 	state.overT = 0;
 	state.deathCause = null;
+	state.killer = null;
 	state.deathT = 0;
 	state.deathSpeed = 0;
 	state.newBest = false;

@@ -27,14 +27,9 @@ export const PLAYER_H = 12;
 /** 当たり判定の幅（m）。見た目より少し細くして、ぎりぎりを許す */
 export const PLAYER_HIT_HALF = 0.3;
 
-// --- 動きの調整値（試作で詰める） ---
-/** 重力反転で床から天井まで移るのにかかる秒数 */
-export const FLIP_TIME = 0.26;
+// --- 動きの調整値（試作で詰める。重力・ジャンプは physics.ts） ---
 /** レーンを1段移るのにかかる秒数（見た目だけ。判定は押した瞬間に切り替わる） */
 export const LANE_TIME = 0.1;
-/** 空中障害物に当たるのは、反転の進み具合がこの範囲にあるときだけ */
-export const AIR_HIT_FROM = 0.25;
-export const AIR_HIT_TO = 0.75;
 
 // --- 速度とゾーン ---
 export const ZONE_LENGTH = 500;

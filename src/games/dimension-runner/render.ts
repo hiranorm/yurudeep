@@ -20,6 +20,7 @@ import {
 } from "./config";
 import type { Obstacle } from "./course";
 import { drawPixelText, textWidth } from "./font";
+import { TOP } from "./physics";
 import type { State } from "./state";
 
 type RGB = [number, number, number];
@@ -208,29 +209,19 @@ export function createRenderer(k: KAPLAYCtx) {
 		}
 	}
 
-	/** ghost: 手前の壁に隠れているときに、壁の上から薄く重ねる自機の影 */
-	function drawPlayer(state: State, ghost = false) {
+	function drawPlayer(state: State) {
 		const p = state.player;
 		const g = laneGeom(laneVisual(state));
 		const w = PLAYER_W * g.scale;
 		const h = PLAYER_H * g.scale;
 		const floorTop = g.floorY - h;
 		const ceilTop = g.ceilY;
-		let y: number;
-		let upsideDown: boolean;
-		if (p.flipping) {
-			const from = p.side === "floor" ? floorTop : ceilTop;
-			const to = p.side === "floor" ? ceilTop : floorTop;
-			// 重力で落ちるように、だんだん速く
-			y = lerp(from, to, p.flipT * p.flipT);
-			upsideDown = (p.flipTo === "ceil") === p.flipT > 0.5;
-		} else {
-			y = p.side === "floor" ? floorTop : ceilTop;
-			upsideDown = p.side === "ceil";
-		}
+		// y（床からの高さ m）を、このレーンの床に立つ位置〜天井に立つ位置のあいだに割り当てる
+		let y = lerp(floorTop, ceilTop, p.y / TOP);
+		const upsideDown = p.gravity === "ceil";
 
 		// 無敵中は半透明（点滅だと、当たりを確かめたい瞬間に見失う）
-		let alpha = (state.invincible ? 0.55 : 1) * (ghost ? 0.4 : 1);
+		let alpha = state.invincible ? 0.55 : 1;
 		let x = PLAYER_X - w / 2;
 		let drawW = w;
 		let drawH = h;
@@ -245,7 +236,7 @@ export function createRenderer(k: KAPLAYCtx) {
 				case "pit": {
 					// 足場がなくなって、重力の向きへ落ちていく（奥のレーンなら手前の床の裏に消える）
 					const fall = 0.5 * 900 * t * t;
-					y += p.side === "floor" ? fall : -fall;
+					y += p.gravity === "floor" ? fall : -fall;
 					break;
 				}
 				case "spike":
@@ -286,6 +277,46 @@ export function createRenderer(k: KAPLAYCtx) {
 		// 足（立っている面の側）
 		const footY = upsideDown ? y : y + drawH - 1;
 		rect(x + 1, footY, drawW - 2, 1, dark, alpha);
+	}
+
+	/** 障害物の画面上の範囲（やられたときに光らせるのに使う） */
+	function obstacleBounds(state: State, o: Obstacle) {
+		const s = LANE_SCALE[o.lane];
+		const x = worldToScreen(state, o.x);
+		const w = o.len * CELL;
+		const b = bands(o.lane);
+		switch (o.kind) {
+			case "wall":
+				return { x, y: b.ceilBottom, w, h: b.floorTop - b.ceilBottom };
+			case "air": {
+				const h = Math.round(14 * s);
+				return { x, y: HORIZON_Y - h / 2, w, h };
+			}
+			case "spike": {
+				const h = Math.max(3, Math.round(8 * s));
+				return o.side === "floor"
+					? { x, y: b.floorTop - h, w, h }
+					: { x, y: b.ceilBottom, w, h };
+			}
+			case "pit":
+				return o.side === "floor"
+					? { x, y: b.floorTop, w, h: b.floorBottom - b.floorTop }
+					: { x, y: b.ceilTop, w, h: b.ceilBottom - b.ceilTop };
+		}
+	}
+
+	/** やられたら、ぶつかった障害物を点滅する赤い枠で囲む。手前の物に隠れていても見えるように一番上に描く */
+	function drawKiller(state: State) {
+		const o = state.killer;
+		if (!o || (state.phase !== "dying" && state.phase !== "over")) return;
+		if (Math.floor(state.time * 8) % 2 === 1) return;
+		const { x, y, w, h } = obstacleBounds(state, o);
+		const red = k.rgb(255, 60, 60);
+		rect(x, y, w, h, red, 0.35);
+		rect(x - 1, y - 1, w + 2, 1, red);
+		rect(x - 1, y + h, w + 2, 1, red);
+		rect(x - 1, y - 1, 1, h + 2, red);
+		rect(x + w, y - 1, 1, h + 2, red);
 	}
 
 	function drawHud(state: State) {
@@ -378,8 +409,8 @@ export function createRenderer(k: KAPLAYCtx) {
 			drawPixelText(
 				k,
 				state.isTouch
-					? "TAP: FLIP   SWIPE: LANE"
-					: "SPACE: FLIP   UP/DOWN: LANE",
+					? "L-TAP: JUMP  R-TAP: FLIP  SWIPE: LANE"
+					: "Z: JUMP  SPACE: FLIP  UP/DOWN: LANE",
 				VIEW_W / 2,
 				114,
 				{
@@ -445,16 +476,7 @@ export function createRenderer(k: KAPLAYCtx) {
 			for (const o of obstacles) if (o.lane === lane) drawObstacle(state, o);
 			if (lane === playerLane && state.phase !== "title") drawPlayer(state);
 		}
-		// 手前のレーンの壁が自機に重なっているときだけ、自機を壁の上から薄く描いて見失わないようにする
-		if (state.phase !== "title") {
-			const half = PLAYER_W / 2 + 1;
-			const hidden = obstacles.some((o) => {
-				if (o.kind !== "wall" || o.lane <= playerLane) return false;
-				const x0 = PLAYER_X + (o.x - state.dist) * CELL;
-				return x0 < PLAYER_X + half && x0 + o.len * CELL > PLAYER_X - half;
-			});
-			if (hidden) drawPlayer(state, true);
-		}
+		drawKiller(state);
 		drawHud(state);
 		drawOverlay(state);
 	};
