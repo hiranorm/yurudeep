@@ -141,7 +141,8 @@ export function mount({ root, isTouch }: GameContext) {
 		isTouch,
 		muted: sfx.muted,
 		showDebug: !new URLSearchParams(location.search).has("clean"),
-		devTools: DEV_TOOLS,
+		// ?shot は記事用のスクリーンショット撮影用。HUD は残し、試作用の表示だけ消す
+		devTools: DEV_TOOLS && !new URLSearchParams(location.search).has("shot"),
 	};
 	resetRun(state);
 	let course = createCourse(createRng(Date.now()));
@@ -267,7 +268,11 @@ export function mount({ root, isTouch }: GameContext) {
 		}
 	}
 
+	/** 開発中だけ使う一時停止（スクリーンショット撮影用。コンソールの __dimension.freeze から切り替える） */
+	let devFreeze = false;
+
 	function update(dt: number) {
+		if (devFreeze) return;
 		state.time += dt;
 		state.flash = Math.max(0, state.flash - dt);
 		if (state.phase === "over") {
@@ -362,6 +367,9 @@ export function mount({ root, isTouch }: GameContext) {
 		(window as unknown as { __dimension: unknown }).__dimension = {
 			state,
 			course: () => course,
+			freeze: (on: boolean) => {
+				devFreeze = on;
+			},
 		};
 	}
 
