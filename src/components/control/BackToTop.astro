@@ -26,19 +26,20 @@ import { Icon } from "astro-icon/components";
     font-weight: bold
     border: none
     position: fixed
-    bottom: 10rem
+    right: 1.5rem
+    bottom: 2rem
+    z-index: 40
     opacity: 1
     cursor: pointer
-    transform: translateX(5rem)
     pointer-events: auto
     i
         font-size: 1.75rem
     &.hide
-        transform: translateX(5rem) scale(0.9)
+        transform: scale(0.9)
         opacity: 0
         pointer-events: none
     &:active
-      transform: translateX(5rem) scale(0.9)
+      transform: scale(0.9)
 
 </style>
 

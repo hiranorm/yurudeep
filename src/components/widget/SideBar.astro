@@ -1,22 +1,47 @@
 ---
 import type { MarkdownHeading } from "astro";
+import { siteConfig } from "../../config";
+import { url } from "../../utils/url-utils";
 import Categories from "./Categories.astro";
 import Profile from "./Profile.astro";
 import Tag from "./Tags.astro";
+import TOC from "./TOC.astro";
 
 interface Props {
 	class?: string;
 	headings?: MarkdownHeading[];
 }
 
-const className = Astro.props.class;
+const { class: className, headings = [] } = Astro.props;
+const isPostsRoute = Astro.url.pathname.startsWith(url("/posts/"));
+const showToc = siteConfig.toc.enable && isPostsRoute && headings.length > 0;
 ---
-<div id="sidebar" class:list={[className, "w-full"]}>
-    <div class="flex flex-col w-full gap-4 mb-4">
-        <Profile></Profile>
-    </div>
-    <div id="sidebar-sticky" class="transition-all duration-700 flex flex-col w-full gap-4 top-4 sticky top-4">
-        <Categories class="onload-animation" style="animation-delay: 150ms"></Categories>
-        <Tag class="onload-animation" style="animation-delay: 200ms"></Tag>
-    </div>
+<div id="sidebar" class:list={[className, "w-full min-w-0"]}>
+	{showToc ? (
+		<div id="sidebar-sticky" class="transition-all duration-700 space-y-4 w-full lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto hide-scrollbar">
+			<div class="hidden lg:block card-base pb-3">
+				<div class="font-bold transition text-lg text-neutral-900 dark:text-neutral-100 relative ml-8 mt-4 mb-2
+					before:w-1 before:h-4 before:rounded-md before:bg-[var(--primary)]
+					before:absolute before:left-[-16px] before:top-[5.5px]">目次</div>
+				<div id="toc-inner-wrapper" class="relative px-2 max-h-[42vh] overflow-y-auto overflow-x-hidden hide-scrollbar">
+					<div id="toc" class="w-full relative transition-swup-fade">
+						<TOC headings={headings}></TOC>
+					</div>
+				</div>
+			</div>
+			<Profile></Profile>
+			<Categories class="block onload-animation" style="animation-delay: 150ms"></Categories>
+			<Tag class="block onload-animation" style="animation-delay: 200ms"></Tag>
+		</div>
+	) : (
+		<>
+			<div class="flex flex-col w-full gap-4 mb-4">
+				<Profile></Profile>
+			</div>
+			<div id="sidebar-sticky" class="transition-all duration-700 flex flex-col w-full gap-4 lg:sticky lg:top-4">
+				<Categories class="onload-animation" style="animation-delay: 150ms"></Categories>
+				<Tag class="onload-animation" style="animation-delay: 200ms"></Tag>
+			</div>
+		</>
+	)}
 </div>
