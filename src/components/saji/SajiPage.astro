@@ -10,6 +10,9 @@ interface Props {
 const { entry, lang } = Astro.props;
 const { Content } = await render(entry);
 
+const PLAY_STORE_URL =
+	"https://play.google.com/store/apps/details?id=com.hiranorm.saji";
+
 // 日本語ページは日本のストアへ直接。英語ページは地域を指定せず、閲覧者の国のストアに任せる
 const APP_STORE_URL =
 	lang === "en"
@@ -18,10 +21,10 @@ const APP_STORE_URL =
 
 const isEn = lang === "en";
 
-const ctaLabel = isEn ? "Download on the App Store →" : "App Store で入手 →";
-const androidNote = isEn
-	? "Android: in closed testing on Google Play"
-	: "Android 版は Google Play でクローズドテスト中です";
+const appStoreLabel = isEn
+	? "Download on the App Store →"
+	: "App Store で入手 →";
+const playStoreLabel = isEn ? "Get it on Google Play →" : "Google Play で入手 →";
 
 const shots = isEn
 	? [
@@ -74,16 +77,23 @@ const languages: { code: string; label: string; href: string }[] = [
     </Markdown>
 
     <!-- ストア CTA -->
-    <div class="saji-cta mt-8 text-center">
+    <div class="saji-cta mt-8 flex flex-wrap justify-center gap-3">
       <a
         href={APP_STORE_URL}
         target="_blank"
         rel="noopener noreferrer"
         class="inline-flex items-center gap-2 px-7 py-3 rounded-xl font-bold border border-current/15 hover:border-[oklch(0.55_0.12_250)] hover:bg-[oklch(0.55_0.1_250_/0.10)] transition-all"
       >
-        {ctaLabel}
+        {appStoreLabel}
       </a>
-      <p class="mt-3 text-xs opacity-60">{androidNote}</p>
+      <a
+        href={PLAY_STORE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-2 px-7 py-3 rounded-xl font-bold border border-current/15 hover:border-[oklch(0.55_0.12_250)] hover:bg-[oklch(0.55_0.1_250_/0.10)] transition-all"
+      >
+        {playStoreLabel}
+      </a>
     </div>
 
     <!-- スクリーンショット -->

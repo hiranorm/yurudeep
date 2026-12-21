@@ -9,7 +9,7 @@ description: A keyboard for the instructions you keep giving AI chats. Pick and 
 
 "Cite your sources." "Explain it like I'm new to this." "Start with the conclusion." saji is a keyboard that inserts the lines you keep typing to your AI chat, with one tap. (saji is Japanese for "spoon".)
 
-Available on iOS (App Store). The Android version is in closed testing on Google Play.
+Available on iOS (App Store) and Android (Google Play).
 
 ## Why a keyboard — the only route that beats copy and paste
 
@@ -74,6 +74,6 @@ Your saji and settings are stored only on your device. See the [privacy policy](
 ## Requirements
 
 - **iOS** — iPhone with iOS 16.4 or later (iPad is not supported). The screens are currently in Japanese only
-- **Android** — in closed testing on Google Play
+- **Android** — Android 7.0 or later
 
 For bugs and requests, email hiranorm.support@gmail.com.

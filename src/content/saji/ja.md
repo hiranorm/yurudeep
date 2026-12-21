@@ -9,7 +9,7 @@ description: AIへの「こう答えてほしい」を選んで組み立て、�
 
 「出典を必ず明記して」「中学生にも分かる言葉で」「まず結論から」。チャット AI に毎回打っているその一文を、キーボードから 1 タップで本文に差し込むためのアプリです。
 
-iOS（App Store）で配信中です。Android 版は Google Play でクローズドテスト中です。
+iOS（App Store）と Android（Google Play）で配信中です。
 
 ## なぜキーボードなのか — コピペ往復に勝てる動線は、ここにしかない
 
@@ -74,6 +74,6 @@ saji はサーバーを持たず、AI も変換エンジンも積んでいませ
 ## 動作環境
 
 - **iOS** — iOS 16.4 以上の iPhone（iPad には対応していません）
-- **Android** — Google Play でクローズドテスト中です
+- **Android** — Android 7.0 以上
 
 不具合・ご要望は hiranorm.support@gmail.com までお寄せください。
