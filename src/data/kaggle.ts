@@ -42,9 +42,10 @@ export const kaggleCompetitions: KaggleCompetition[] = [
 			"Gemma 4 を使って、自律的に開発を進めるコーディングエージェントを作るコンペ。",
 		medal: "silver",
 		entry: "solo",
-		rank: 127,
-		teams: 7142,
+		rank: 126,
+		teams: 7139,
 		deadline: "2026-12-02",
+		retroSlug: "deeplearning/2026/20261230",
 	},
 	{
 		slug: "arc-prize-2026-arc-agi-2",
@@ -92,6 +93,7 @@ export const kaggleCompetitions: KaggleCompetition[] = [
 		rank: 402,
 		teams: 4185,
 		deadline: "2026-06-15",
+		retroSlug: "deeplearning/2026/20261230",
 	},
 	{
 		slug: "arc-prize-2025",
@@ -178,8 +180,8 @@ export const kaggleRetrosWithoutMedal: KaggleRetroWithoutMedal[] = [
 		summary:
 			"ゼブラフィッシュの胚を3D顕微鏡で撮った動画から、細胞を追跡するコンペ。",
 		entry: "solo",
-		rank: 438,
-		teams: 4020,
+		rank: 417,
+		teams: 3947,
 		deadline: "2026-09-29",
 		retroSlug: "deeplearning/2026/20261001",
 	},
